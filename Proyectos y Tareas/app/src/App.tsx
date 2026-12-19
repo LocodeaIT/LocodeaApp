@@ -1,6 +1,6 @@
 import { useMemo, useState, lazy, Suspense } from 'react'
 import {
-  BarChart3, Bot, CalendarDays, CalendarRange, Check, ChevronRight, ChevronsUpDown, FileText, FolderKanban, Handshake, Home, KanbanSquare, LogOut, Megaphone,
+  BarChart3, Bot, CalendarDays, CalendarRange, Check, ChevronRight, ChevronsUpDown, FileText, FolderKanban, Handshake, Home, KanbanSquare, LogOut, Megaphone, Send,
   PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Target, Users,
 } from 'lucide-react'
 import { useApp, type Pantalla } from './store'
@@ -34,6 +34,7 @@ const PantallaGestion = lazy(() => import('./gestion/screens/PantallaGestion'))
 const PantallaGestoria = lazy(() => import('./gestoria/screens/PantallaGestoria'))
 const PantallaBoveda = lazy(() => import('./boveda/screens/PantallaBoveda'))
 const PantallaPropuestas = lazy(() => import('./propuestas/screens/PantallaPropuestas'))
+const PantallaMarketing = lazy(() => import('./marketing/screens/PantallaMarketing'))
 const PantallaTarifas = lazy(() => import('./tarifas/screens/PantallaTarifas'))
 const Contenido = lazy(() => import('./screens/Contenido'))
 const SkillsIA = lazy(() => import('./screens/SkillsIA'))
@@ -47,6 +48,7 @@ const NAV: { id: Pantalla; nombre: string; icono: typeof Home; seccion?: string 
   { id: 'tareas', nombre: 'Tareas', icono: KanbanSquare },
   { id: 'proyectos', nombre: 'Proyectos', icono: FolderKanban },
   { id: 'propuestas', nombre: 'Propuestas de clientes', icono: Handshake },
+  { id: 'marketing', nombre: 'Marketing', icono: Send },
   { id: 'skills', nombre: 'Skills y agentes de IA', icono: Bot },
   { id: 'reuniones', nombre: 'Reuniones', icono: CalendarDays, seccion: 'Seguimiento' },
   { id: 'agenda', nombre: 'Calendario de reuniones', icono: CalendarRange },
@@ -80,7 +82,7 @@ export default function App() {
   if (!yo) return <Login />
 
   const pantallaActiva: Pantalla = pantalla === 'midia' ? 'inicio' : pantalla
-  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
+  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' || pantallaActiva === 'marketing' ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
   const migas = migasDe(pantallaActiva)
 
   return (
@@ -149,7 +151,7 @@ export default function App() {
 
         <main className="contenido" key={pantallaActiva}>
           <Suspense fallback={<div className="carga"><div className="spinner" /></div>}>
-            {Pantalla ? <Pantalla abrirTarea={setTareaAbierta} /> : esPantallaGestion(pantallaActiva) ? <PantallaGestion /> : esPantallaGestoria(pantallaActiva) ? <PantallaGestoria /> : esPantallaBoveda(pantallaActiva) ? <PantallaBoveda /> : pantallaActiva === 'propuestas' ? <PantallaPropuestas /> : pantallaActiva === 'tarifas' ? <PantallaTarifas /> : <PantallaCrm />}
+            {Pantalla ? <Pantalla abrirTarea={setTareaAbierta} /> : esPantallaGestion(pantallaActiva) ? <PantallaGestion /> : esPantallaGestoria(pantallaActiva) ? <PantallaGestoria /> : esPantallaBoveda(pantallaActiva) ? <PantallaBoveda /> : pantallaActiva === 'propuestas' ? <PantallaPropuestas /> : pantallaActiva === 'marketing' ? <PantallaMarketing /> : pantallaActiva === 'tarifas' ? <PantallaTarifas /> : <PantallaCrm />}
           </Suspense>
         </main>
       </div>
