@@ -7,7 +7,7 @@
  * «esperando» lo que aún no ha salido. Power Automate envía lo programado y
  * escribe lo que pasa (enviado, respuesta, baja); al recargar se ve.
  */
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '../store'
 import { nuevoId } from '../data/repo'
 import { ahoraIso } from '../domain/fechas'
@@ -128,6 +128,12 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
     if (sinHueco.length) avisar(`${sinHueco.length} correo(s) sin hueco en los próximos meses: revisa las franjas de la campaña.`, 'error')
     return horas.size
   }, [repo, intentar, avisar])
+
+  // Al cargar: lo que Power Automate devolvió a la cola (iba con retraso o esperaba al anterior) recibe hora nueva.
+  useEffect(() => {
+    if (!cargado) return
+    for (const c of ref.current.campanas) if (c.enMarcha) void programar(c.id)
+  }, [cargado, programar])
 
   const crearCampana = useCallback(async (nombre: string) => {
     const c: Campana = { ...campanaVacia(), id: nuevoId(), nombre }
