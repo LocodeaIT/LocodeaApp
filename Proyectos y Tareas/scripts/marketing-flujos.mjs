@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url'
 
 const ENTORNO = process.env.ENTORNO_FLOW ?? '4be63787-32b5-e497-a7e3-d6761a189d5c'
 const TENANT = '406c94c5-51ea-41d0-85db-630c9083922e'
+const DATAVERSE = 'https://locodea.crm4.dynamics.com'
 const CONEXION_OUTLOOK = process.env.CONEXION_OUTLOOK ?? 'fce9f0421144461683ec8a67b21ddb03' // admin@locodea.com
 const CONEXION_DATAVERSE = process.env.CONEXION_DATAVERSE ?? 'a26470d3775f451c8557a6924a22343c' // «Dataverse marketing (admin@locodea.com)»
 
@@ -245,7 +246,15 @@ if (publicar) {
 if (activar) {
   for (const [nombre] of FLUJOS) {
     if (!ids[nombre]) { console.log(nombre, 'no existe'); continue }
-    const r = await http('POST', `${base}/${ids[nombre]}/start?api-version=2016-11-01`)
+    const avisos = await http('POST', `${base}/${ids[nombre]}/checkFlowErrors?api-version=2016-11-01`)
+    if ((avisos.j.value ?? []).length) console.log(nombre, 'errores:', JSON.stringify(avisos.j.value).slice(0, 800))
+    let r = await http('POST', `${base}/${ids[nombre]}/start?api-version=2016-11-01`)
+    // Los flujos creados por API quedan como «unpublished solution flow»: se encienden activando su fila en Dataverse
+    if (r.status === 409) {
+      const dv = execSync(`az account get-access-token --subscription ${TENANT} --resource ${DATAVERSE} --query accessToken -o tsv`, { encoding: 'utf8' }).trim()
+      const x = await fetch(`${DATAVERSE}/api/data/v9.2/workflows(${ids[nombre]})`, { method: 'PATCH', headers: { Authorization: `Bearer ${dv}`, 'Content-Type': 'application/json', 'If-Match': '*' }, body: JSON.stringify({ statecode: 1, statuscode: 2 }) })
+      r = { status: x.status, j: x.ok ? {} : await x.text() }
+    }
     console.log(nombre, 'encender', r.status, r.status < 300 ? 'ok' : JSON.stringify(r.j).slice(0, 800))
   }
 }
