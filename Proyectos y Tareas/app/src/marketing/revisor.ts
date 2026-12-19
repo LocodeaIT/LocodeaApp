@@ -73,7 +73,7 @@ export function revisar({ asunto = '', cuerpo = '', paso = 1, empresa = '', conP
     if (/^\s*(re|rv|fw|fwd)\s*:/i.test(asunto)) errores.push('El primer correo no puede llevar un «RE:» o «RV:» falso.');
     if (/[A-ZÁÉÍÓÚÑ]{4,}/.test(asunto)) errores.push('Asunto con palabras en mayúsculas.');
     if (/[!¡]/.test(asunto) || EMOJI.test(asunto)) errores.push('Asunto con exclamaciones o emojis.');
-    if (empresa && !texto.includes(empresa.toLowerCase().split(/[ ,]/)[0])) avisos.push(`No se menciona a ${empresa}: el correo debe notarse escrito para ellos.`);
+    if (empresa && !empresa.toLowerCase().split(/[ ,.()]+/).filter(p => p.length > 3 && !['laboratorios', 'talleres', 'grupo', 'industrias', 'transportes', 'construcciones'].includes(p)).concat(empresa.toLowerCase().split(/[ ,]/)[0]).some(p => texto.includes(p))) avisos.push(`No se menciona a ${empresa}: el correo debe notarse escrito para ellos.`);
   }
 
   // Preguntas y llamada a la acción

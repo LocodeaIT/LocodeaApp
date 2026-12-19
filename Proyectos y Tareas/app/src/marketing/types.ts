@@ -40,6 +40,8 @@ export interface ReglasEnvio {
   festivos: string[]
   /** Primer día de la rampa (YYYY-MM-DD); null = el día que se pulsa play. */
   inicio: string | null
+  /** Firma que se añade al final de cada correo, antes del pie legal. */
+  firma: string
 }
 
 export interface Campana {
@@ -168,6 +170,7 @@ export const REGLAS_DEFECTO: ReglasEnvio = {
     '2027-05-15', '2027-10-12', '2027-11-01', '2027-12-06', '2027-12-08', '2027-12-24', '2027-12-31',
   ],
   inicio: null,
+  firma: 'Jesús Alonso\nlocodea. · consultora de Power Platform para pymes',
 }
 
 export const PIE_LEGAL = 'Comunicación comercial de locodea. Te escribo porque {permiso}. Usamos tu correo solo para esta conversación. Si prefieres que no te vuelva a escribir, contesta «baja» y no recibirás más correos. Privacidad: https://locodea.com/privacidad.html'

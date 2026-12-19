@@ -46,11 +46,11 @@ export interface MarketingCtx {
 const Contexto = createContext<MarketingCtx | null>(null)
 
 /** Cuerpo final del correo: el texto más el pie legal con el permiso, una sola vez. */
-export function conPie(cuerpo: string, e: EmpresaCampana): string {
+export function conPie(cuerpo: string, e: EmpresaCampana, firma = ''): string {
   if (/Comunicación comercial de locodea\./.test(cuerpo)) return cuerpo
   const permiso = textoPermiso(e, CANAL_EN_FRASE)
   if (!permiso) return cuerpo
-  return `${cuerpo.trimEnd()}\n\n--\n${PIE_LEGAL.replace('{permiso}', permiso)}`
+  return `${cuerpo.trimEnd()}${firma.trim() ? `\n\n${firma.trim()}` : ''}\n\n--\n${PIE_LEGAL.replace('{permiso}', permiso)}`
 }
 
 export function MarketingProveedor({ repo, children }: { repo: MarketingRepositorio; children: ReactNode }) {
@@ -116,7 +116,7 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
     for (const [id, hora] of horas) {
       const c = ref.current.correos.find(x => x.id === id)!
       const e = empresaDe.get(c.empresaId)!
-      cambios.set(id, { estado: 'programado', programadoPara: hora, cuerpo: conPie(c.cuerpo, e), para: c.para || e.correo, nombrePara: c.nombrePara || e.contacto })
+      cambios.set(id, { estado: 'programado', programadoPara: hora, cuerpo: conPie(c.cuerpo, e, campana.reglas.firma), para: c.para || e.correo, nombrePara: c.nombrePara || e.contacto })
     }
     fijarCorreos(cambios)
     const conSecuencia = new Set([...horas.keys()].map(id => ref.current.correos.find(c => c.id === id)!.empresaId))
@@ -125,7 +125,7 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
       for (const [id, c] of cambios) await repo.actualizarCorreo(id, c)
       for (const id of conSecuencia) if (empresaDe.get(id)?.fase === 'permiso') await repo.actualizarEmpresa(id, { fase: 'secuencia' })
     }, 'programar los correos')
-    if (sinHueco.length) avisar(`${sinHueco.length} correo(s) sin hueco en los próximos meses: revisa las franjas de la campaña.`, 'error')
+    if (sinHueco.length) avisar(`${sinHueco.length} correo(s) sin programar: les falta texto, tienen un hueco por rellenar ({{…}}) o no caben en las franjas.`, 'error')
     return horas.size
   }, [repo, intentar, avisar])
 

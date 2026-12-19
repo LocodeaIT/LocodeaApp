@@ -119,6 +119,9 @@ export interface Planificacion {
   sinHueco: string[]
 }
 
+/** Un correo con un hueco por rellenar ({{propuesta}}, {{maqueta}}…) no está listo para salir. */
+export const correoListo = (c: Pick<CorreoCampana, 'asunto' | 'cuerpo'>): boolean => !!c.asunto.trim() && !!c.cuerpo.trim() && !/\{\{?\w+\}?\}/.test(c.asunto + c.cuerpo)
+
 export function puedeRecibir(e: EmpresaCampana): boolean {
   return !!e.permisoCanal && !!e.permisoFecha && !!e.correo && !FASES_CERRADAS.includes(e.fase)
 }
@@ -194,6 +197,7 @@ export function planificar(campana: Campana, empresas: EmpresaCampana[], correos
         if (yaTiene) anterior = enMadrid(new Date(yaTiene)).fecha
         continue
       }
+      if (!correoListo(c)) { sinHueco.push(c.id); break }
       const dominio = dominioDe(c.para || e.correo)
       const desde = anterior ? sumarDiasHabiles(anterior, Math.max(1, c.diasTras), reglas) : hoyMadrid.fecha
       const instante = hueco(desde, c.id, c.paso === 1, dominio)

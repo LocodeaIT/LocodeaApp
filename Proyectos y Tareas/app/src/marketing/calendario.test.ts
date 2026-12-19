@@ -126,3 +126,12 @@ describe('importar CSV', () => {
     expect(r.sinNombre).toBe(1)
   })
 })
+
+describe('correos sin terminar', () => {
+  it('no programa un correo con un hueco por rellenar ni los que van detrás', () => {
+    const cs = [correo('a1', 'a', 1, { cuerpo: 'Te dejo la propuesta: {{propuesta}}' }), correo('a2', 'a', 2)]
+    const p = planificar(campana(), [empresa('a')], cs, LUNES)
+    expect(p.horas.size).toBe(0)
+    expect(p.sinHueco).toEqual(['a1'])
+  })
+})
