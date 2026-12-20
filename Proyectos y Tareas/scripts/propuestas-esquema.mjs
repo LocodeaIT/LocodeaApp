@@ -30,7 +30,7 @@ import { execFileSync } from 'node:child_process'
 const args = process.argv.slice(2)
 const opcion = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined }
 const SIMULAR = args.includes('--simular')
-const ENTORNO = (opcion('--entorno') ?? 'https://org1d0382e8.crm17.dynamics.com').replace(/\/$/, '')
+const ENTORNO = (opcion('--entorno') ?? 'https://locodea.crm4.dynamics.com').replace(/\/$/, '')
 const SOLUCION = opcion('--solucion') ?? 'LocodeaObjetivos'
 const INQUILINO = opcion('--inquilino') ?? '406c94c5-51ea-41d0-85db-630c9083922e'
 const IDIOMA = 3082

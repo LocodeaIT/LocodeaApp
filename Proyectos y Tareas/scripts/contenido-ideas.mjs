@@ -24,7 +24,7 @@ const opcion = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : u
 const SIMULAR = args.includes('--simular')
 const BORRAR = args.includes('--borrar')
 const SOLO_DOC = args.includes('--doc')
-const ENTORNO = (opcion('--entorno') ?? 'https://org1d0382e8.crm17.dynamics.com').replace(/\/$/, '')
+const ENTORNO = (opcion('--entorno') ?? 'https://locodea.crm4.dynamics.com').replace(/\/$/, '')
 const API = `${ENTORNO}/api/data/v9.2/`
 const ARCHIVO_IDS = join(AQUI, 'contenido-ideas.ids.json')
 const DOC = resolve(AQUI, '../../../../../04 - Marketing/Contenidos/Banco de ideas de contenido.md')

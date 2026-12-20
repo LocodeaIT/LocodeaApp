@@ -42,7 +42,7 @@ const API = 'api/data/v9.2/'
  */
 const CON_AZ = args.includes('--az')
 const INQUILINO = '406c94c5-51ea-41d0-85db-630c9083922e'
-const URL_AZ = (ENTORNO ?? 'https://org1d0382e8.crm17.dynamics.com').replace(/\/$/, '')
+const URL_AZ = (ENTORNO ?? 'https://locodea.crm4.dynamics.com').replace(/\/$/, '')
 const TOKEN = CON_AZ
   ? execFileSync(process.platform === 'win32' ? 'az.cmd' : 'az',
     ['account', 'get-access-token', '--subscription', INQUILINO, '--resource', URL_AZ, '--query', 'accessToken', '-o', 'tsv'],

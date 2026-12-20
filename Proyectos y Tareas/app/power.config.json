@@ -1,10 +1,10 @@
 {
   "version": "1.0",
-  "appId": "fb61a86d-0299-407e-a057-972979fc71f6",
+  "appId": "9b802cb5-020c-4ab4-baa4-b4e52b63852a",
   "appDisplayName": "Locodea App",
   "region": "prod",
   "appType": "CodeApp",
-  "environmentId": "d5102352-7470-e60d-8ac9-ce67c4f7184d",
+  "environmentId": "4be63787-32b5-e497-a7e3-d6761a189d5c",
   "description": "Objetivos semanales, tareas, reuniones y proyectos del equipo de Locodea",
   "buildPath": "./dist",
   "buildEntryPoint": "index.html",

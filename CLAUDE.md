@@ -1,9 +1,15 @@
 # Locodea App · instrucciones para Claude
 
 Aplicación interna de Locodea: **Power Apps Code App** (React + Vite) sobre
-**Dataverse**, publicada en el entorno **Locodea PROD**
-(`d5102352-7470-e60d-8ac9-ce67c4f7184d`, `org1d0382e8.crm17.dynamics.com`),
-dentro de la solución `LocodeaObjetivos` (`fad88cef-0fb4-f111-aaab-70a8a5068d0e`).
+**Dataverse**, publicada en el entorno de producción **Locodea**
+(`4be63787-32b5-e497-a7e3-d6761a189d5c`, `locodea.crm4.dynamics.com`, tipo
+Production, región Europa), dentro de la solución no gestionada
+`LocodeaObjetivos` (`7cc78c5e-43f8-47b8-bd4c-c96be596616c`). App: `9b802cb5-020c-4ab4-baa4-b4e52b63852a`.
+
+El entorno antiguo «Locodea PROD» (`d5102352-…`, `org1d0382e8.crm17.dynamics.com`,
+tipo Developer, Suiza) queda como entorno de pruebas. La migración del 29/11/2026
+está en `migracion-produccion/` (soluciones exportadas y `migrar-datos.py`, que
+copia las tablas `loc_*` conservando identificadores y se puede repetir).
 El código vive en `Proyectos y Tareas/app`; los scripts de Dataverse en
 `Proyectos y Tareas/scripts`.
 

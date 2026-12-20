@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Publica la app en Locodea PROD y deja GitHub al día en la misma operación:
+ * Publica la app en Locodea (producción) y deja GitHub al día en la misma operación:
  *
  *   1. npm run build                       (en Proyectos y Tareas/app)
  *   2. pa app push --non-interactive --solution-id …   (publica en PROD)
@@ -22,7 +22,7 @@ const args = process.argv.slice(2)
 const opcion = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined }
 const SIN_BUILD = args.includes('--sin-build')
 const SOLO_GIT = args.includes('--solo-git')
-const SOLUCION = opcion('--solucion') ?? 'fad88cef-0fb4-f111-aaab-70a8a5068d0e'
+const SOLUCION = opcion('--solucion') ?? '7cc78c5e-43f8-47b8-bd4c-c96be596616c'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
 const app = resolve(aqui, '..', 'app')
@@ -39,11 +39,11 @@ const salida = (cmd, cwd) => execSync(cmd, { cwd, encoding: 'utf8', shell: true 
 // comprobaciones previas
 const rama = salida('git rev-parse --abbrev-ref HEAD', raiz)
 if (rama !== 'main') { console.error(`✖ Estás en la rama «${rama}». Se publica siempre desde main.`); process.exit(1) }
-const mensaje = opcion('--mensaje') ?? `Publicación en Locodea PROD · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`
+const mensaje = opcion('--mensaje') ?? `Publicación en Locodea (producción) · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`
 
 if (!SOLO_GIT) {
   if (!SIN_BUILD) { log('Build'); correr(win ? 'npm.cmd run build' : 'npm run build', app, 'el build') }
-  log('Publicando en Locodea PROD')
+  log('Publicando en Locodea (producción)')
   correr(`${win ? 'npx.cmd' : 'npx'} --no-install pa app push --non-interactive --solution-id ${SOLUCION}`, app, 'la publicación en PROD')
 }
 

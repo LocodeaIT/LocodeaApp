@@ -11,7 +11,7 @@
     "AEAT_TIMEOUT_MS": "60000",
     "AUTENTICACION": "desactivada-solo-en-local",
     "ROL_REQUERIDO": "",
-    "DATAVERSE_URL": "https://org1d0382e8.crm17.dynamics.com"
+    "DATAVERSE_URL": "https://locodea.crm4.dynamics.com"
   },
   "Host": {
     "CORS": "http://localhost:3000",

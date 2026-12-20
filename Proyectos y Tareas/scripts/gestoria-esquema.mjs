@@ -52,7 +52,7 @@ class ErrorHttp extends Error {
  * cuando el inquilino no deja usar la aplicación del CLI.
  */
 const TOKEN = opcion('--token')
-const URL_ENTORNO = (ENTORNO ?? 'https://org1d0382e8.crm17.dynamics.com').replace(/\/$/, '')
+const URL_ENTORNO = (ENTORNO ?? 'https://locodea.crm4.dynamics.com').replace(/\/$/, '')
 
 function peticionCurl(ruta, { metodo, cuerpo, cabeceras }) {
   const token = readFileSync(TOKEN, 'utf8').trim()
