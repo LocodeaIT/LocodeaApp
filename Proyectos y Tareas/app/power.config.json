@@ -198,6 +198,21 @@
           "logicalName": "loc_adjuntopropuesta",
           "isHidden": false
         },
+        "campa_as": {
+          "entitySetName": "loc_campanas",
+          "logicalName": "loc_campana",
+          "isHidden": false
+        },
+        "empresasdecampa_a": {
+          "entitySetName": "loc_campanaempresas",
+          "logicalName": "loc_campanaempresa",
+          "isHidden": false
+        },
+        "correosdecampa_a": {
+          "entitySetName": "loc_campanacorreos",
+          "logicalName": "loc_campanacorreo",
+          "isHidden": false
+        },
         "tarifasdeprecios": {
           "entitySetName": "loc_tarifaprecios",
           "logicalName": "loc_tarifaprecio",

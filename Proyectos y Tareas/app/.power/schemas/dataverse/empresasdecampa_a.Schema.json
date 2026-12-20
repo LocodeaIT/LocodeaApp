@@ -1,0 +1,773 @@
+{
+  "name": "loc_campanaempresa",
+  "title": "Empresas de campaña",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "x-ms-dataverse-entity": true,
+      "x-ms-dataverse-entityset": "loc_campanaempresas",
+      "x-ms-dataverse-primary-id": "loc_campanaempresaid",
+      "x-ms-dataverse-primary-name": "loc_empresa",
+      "properties": {
+        "createdby": {
+          "type": "string",
+          "title": "Autor",
+          "x-ms-dataverse-attribute": "createdby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedBy",
+          "x-ms-dataverse-navigation-properties": [
+            "createdby"
+          ],
+          "x-ms-read-only": true
+        },
+        "createdbyname": {
+          "type": "string",
+          "title": "createdbyname",
+          "x-ms-dataverse-attribute": "createdbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByName",
+          "x-ms-dataverse-attribute-of": "createdby",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdbyyominame": {
+          "type": "string",
+          "title": "createdbyyominame",
+          "x-ms-dataverse-attribute": "createdbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByYomiName",
+          "x-ms-dataverse-attribute-of": "createdby",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "createdon": {
+          "type": "string",
+          "title": "Fecha de creación",
+          "x-ms-dataverse-attribute": "createdon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "CreatedOn",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfby": {
+          "type": "string",
+          "title": "Autor (delegado)",
+          "x-ms-dataverse-attribute": "createdonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedOnBehalfBy",
+          "x-ms-dataverse-navigation-properties": [
+            "createdonbehalfby"
+          ],
+          "x-ms-read-only": true
+        },
+        "createdonbehalfbyname": {
+          "type": "string",
+          "title": "createdonbehalfbyname",
+          "x-ms-dataverse-attribute": "createdonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByName",
+          "x-ms-dataverse-attribute-of": "createdonbehalfby",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdonbehalfbyyominame": {
+          "type": "string",
+          "title": "createdonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "createdonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByYomiName",
+          "x-ms-dataverse-attribute-of": "createdonbehalfby",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "importsequencenumber": {
+          "type": "string",
+          "title": "Número de secuencia de importación",
+          "x-ms-dataverse-attribute": "importsequencenumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "ImportSequenceNumber"
+        },
+        "loc_asunto": {
+          "type": "string",
+          "title": "Asunto del correo",
+          "x-ms-dataverse-attribute": "loc_asunto",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Asunto",
+          "maxLength": 300
+        },
+        "loc_campana": {
+          "type": "string",
+          "title": "Campaña",
+          "x-ms-dataverse-attribute": "loc_campana",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "loc_Campana",
+          "x-ms-dataverse-navigation-properties": [
+            "loc_Campana"
+          ]
+        },
+        "loc_campanaempresaid": {
+          "type": "string",
+          "title": "Empresa de campaña",
+          "x-ms-dataverse-attribute": "loc_campanaempresaid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "loc_CampanaEmpresaId",
+          "x-ms-dataverse-primary-id": true,
+          "required": true,
+          "x-ms-keyType": "primary"
+        },
+        "loc_campananame": {
+          "type": "string",
+          "title": "loc_campananame",
+          "x-ms-dataverse-attribute": "loc_campananame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_CampanaName",
+          "x-ms-dataverse-attribute-of": "loc_campana",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "loc_cargo": {
+          "type": "string",
+          "title": "Cargo",
+          "x-ms-dataverse-attribute": "loc_cargo",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Cargo",
+          "maxLength": 200
+        },
+        "loc_carpeta": {
+          "type": "string",
+          "title": "Carpeta de la propuesta",
+          "x-ms-dataverse-attribute": "loc_carpeta",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Carpeta",
+          "maxLength": 200
+        },
+        "loc_clave": {
+          "type": "string",
+          "title": "Clave de carga",
+          "x-ms-dataverse-attribute": "loc_clave",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Clave",
+          "maxLength": 200
+        },
+        "loc_contacto": {
+          "type": "string",
+          "title": "Persona de contacto",
+          "x-ms-dataverse-attribute": "loc_contacto",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Contacto",
+          "maxLength": 200
+        },
+        "loc_correo": {
+          "type": "string",
+          "title": "Correo",
+          "x-ms-dataverse-attribute": "loc_correo",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Correo",
+          "maxLength": 200
+        },
+        "loc_empleados": {
+          "type": "string",
+          "title": "Empleados",
+          "x-ms-dataverse-attribute": "loc_empleados",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "loc_Empleados"
+        },
+        "loc_empresa": {
+          "type": "string",
+          "title": "Empresa",
+          "x-ms-dataverse-attribute": "loc_empresa",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Empresa",
+          "x-ms-dataverse-primary-name": true,
+          "maxLength": 850
+        },
+        "loc_estadoenvio": {
+          "type": "string",
+          "title": "Estado",
+          "x-ms-dataverse-attribute": "loc_estadoenvio",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "loc_EstadoEnvio",
+          "enum": [
+            "Sin confirmar",
+            "Enviado",
+            "Respondió",
+            "Reunión",
+            "No interesa",
+            "No contactar"
+          ],
+          "x-ms-enum-values": [
+            412000710,
+            412000711,
+            412000712,
+            412000713,
+            412000714,
+            412000715
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0607843d-d9eb-f111-84e9-6045bd95a149",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Estado",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "loc_estadoenvioname": {
+          "type": "string",
+          "title": "loc_estadoenvioname",
+          "x-ms-dataverse-attribute": "loc_estadoenvioname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "loc_estadoenvioName",
+          "x-ms-dataverse-attribute-of": "loc_estadoenvio",
+          "x-ms-read-only": true
+        },
+        "loc_fase": {
+          "type": "string",
+          "title": "Fase",
+          "x-ms-dataverse-attribute": "loc_fase",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "loc_Fase",
+          "enum": [
+            "Cargada",
+            "Investigada",
+            "Propuesta lista",
+            "Con permiso",
+            "En secuencia",
+            "Respondió",
+            "Reunión",
+            "Cliente",
+            "No interesa",
+            "No contactar"
+          ],
+          "x-ms-enum-values": [
+            412000730,
+            412000731,
+            412000732,
+            412000733,
+            412000734,
+            412000735,
+            412000736,
+            412000737,
+            412000738,
+            412000739
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "59e7b8d4-98fb-f111-a2d0-6045bdf4f8ea",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Fase",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "loc_fasename": {
+          "type": "string",
+          "title": "loc_fasename",
+          "x-ms-dataverse-attribute": "loc_fasename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "loc_faseName",
+          "x-ms-dataverse-attribute-of": "loc_fase",
+          "x-ms-read-only": true
+        },
+        "loc_fechaenvio": {
+          "type": "string",
+          "title": "Fecha de envío",
+          "x-ms-dataverse-attribute": "loc_fechaenvio",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "loc_FechaEnvio"
+        },
+        "loc_fecharespuesta": {
+          "type": "string",
+          "title": "Fecha de respuesta",
+          "x-ms-dataverse-attribute": "loc_fecharespuesta",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "loc_FechaRespuesta"
+        },
+        "loc_guion": {
+          "type": "string",
+          "title": "Guion de llamada o visita",
+          "x-ms-dataverse-attribute": "loc_guion",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "loc_Guion",
+          "maxLength": 4000
+        },
+        "loc_investigacion": {
+          "type": "string",
+          "title": "Investigación (markdown)",
+          "x-ms-dataverse-attribute": "loc_investigacion",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "loc_Investigacion",
+          "maxLength": 100000
+        },
+        "loc_linkedin": {
+          "type": "string",
+          "title": "LinkedIn de la persona",
+          "x-ms-dataverse-attribute": "loc_linkedin",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Linkedin",
+          "maxLength": 300
+        },
+        "loc_maquetaurl": {
+          "type": "string",
+          "title": "Enlace a la maqueta",
+          "x-ms-dataverse-attribute": "loc_maquetaurl",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_MaquetaUrl",
+          "maxLength": 500
+        },
+        "loc_mensajepermiso": {
+          "type": "string",
+          "title": "Mensaje para pedir permiso",
+          "x-ms-dataverse-attribute": "loc_mensajepermiso",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "loc_MensajePermiso",
+          "maxLength": 4000
+        },
+        "loc_municipio": {
+          "type": "string",
+          "title": "Municipio",
+          "x-ms-dataverse-attribute": "loc_municipio",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Municipio",
+          "maxLength": 100
+        },
+        "loc_notas": {
+          "type": "string",
+          "title": "Notas",
+          "x-ms-dataverse-attribute": "loc_notas",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "loc_Notas",
+          "maxLength": 8000
+        },
+        "loc_ola": {
+          "type": "string",
+          "title": "Ola",
+          "x-ms-dataverse-attribute": "loc_ola",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "loc_Ola"
+        },
+        "loc_orden": {
+          "type": "string",
+          "title": "Orden",
+          "x-ms-dataverse-attribute": "loc_orden",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "loc_Orden"
+        },
+        "loc_permisocanal": {
+          "type": "string",
+          "title": "Permiso: canal",
+          "x-ms-dataverse-attribute": "loc_permisocanal",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "loc_PermisoCanal",
+          "enum": [
+            "LinkedIn",
+            "Llamada",
+            "Visita",
+            "Nos escribió",
+            "Evento",
+            "Ya es cliente"
+          ],
+          "x-ms-enum-values": [
+            412000740,
+            412000741,
+            412000742,
+            412000743,
+            412000744,
+            412000745
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "c8142cf4-98fb-f111-a2d0-6045bd95a149",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Permiso: canal",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "loc_permisocanalname": {
+          "type": "string",
+          "title": "loc_permisocanalname",
+          "x-ms-dataverse-attribute": "loc_permisocanalname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "loc_permisocanalName",
+          "x-ms-dataverse-attribute-of": "loc_permisocanal",
+          "x-ms-read-only": true
+        },
+        "loc_permisofecha": {
+          "type": "string",
+          "title": "Permiso: fecha",
+          "x-ms-dataverse-attribute": "loc_permisofecha",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "loc_PermisoFecha"
+        },
+        "loc_permisonota": {
+          "type": "string",
+          "title": "Permiso: lo que dijo",
+          "x-ms-dataverse-attribute": "loc_permisonota",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "loc_PermisoNota",
+          "maxLength": 2000
+        },
+        "loc_propuestaurl": {
+          "type": "string",
+          "title": "Enlace a la propuesta",
+          "x-ms-dataverse-attribute": "loc_propuestaurl",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_PropuestaUrl",
+          "maxLength": 500
+        },
+        "loc_puntuacion": {
+          "type": "string",
+          "title": "Puntuación (0-100)",
+          "x-ms-dataverse-attribute": "loc_puntuacion",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "loc_Puntuacion"
+        },
+        "loc_respuesta": {
+          "type": "string",
+          "title": "Respuesta (extracto)",
+          "x-ms-dataverse-attribute": "loc_respuesta",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "loc_Respuesta",
+          "maxLength": 4000
+        },
+        "loc_sector": {
+          "type": "string",
+          "title": "Sector",
+          "x-ms-dataverse-attribute": "loc_sector",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Sector",
+          "maxLength": 300
+        },
+        "loc_senales": {
+          "type": "string",
+          "title": "Señales detectadas",
+          "x-ms-dataverse-attribute": "loc_senales",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "loc_Senales",
+          "maxLength": 4000
+        },
+        "loc_tanda": {
+          "type": "string",
+          "title": "Tanda",
+          "x-ms-dataverse-attribute": "loc_tanda",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Tanda",
+          "maxLength": 100
+        },
+        "loc_telefono": {
+          "type": "string",
+          "title": "Teléfono",
+          "x-ms-dataverse-attribute": "loc_telefono",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Telefono",
+          "maxLength": 50
+        },
+        "loc_tipopropuesta": {
+          "type": "string",
+          "title": "Desarrollo gratuito propuesto",
+          "x-ms-dataverse-attribute": "loc_tipopropuesta",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_TipoPropuesta",
+          "maxLength": 100
+        },
+        "loc_titulopropuesta": {
+          "type": "string",
+          "title": "Título de la propuesta",
+          "x-ms-dataverse-attribute": "loc_titulopropuesta",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_TituloPropuesta",
+          "maxLength": 300
+        },
+        "loc_web": {
+          "type": "string",
+          "title": "Web",
+          "x-ms-dataverse-attribute": "loc_web",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "loc_Web",
+          "maxLength": 300
+        },
+        "modifiedby": {
+          "type": "string",
+          "title": "Modificado por",
+          "x-ms-dataverse-attribute": "modifiedby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedBy",
+          "x-ms-dataverse-navigation-properties": [
+            "modifiedby"
+          ],
+          "x-ms-read-only": true
+        },
+        "modifiedbyname": {
+          "type": "string",
+          "title": "modifiedbyname",
+          "x-ms-dataverse-attribute": "modifiedbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByName",
+          "x-ms-dataverse-attribute-of": "modifiedby",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedbyyominame": {
+          "type": "string",
+          "title": "modifiedbyyominame",
+          "x-ms-dataverse-attribute": "modifiedbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByYomiName",
+          "x-ms-dataverse-attribute-of": "modifiedby",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "modifiedon": {
+          "type": "string",
+          "title": "Fecha de modificación",
+          "x-ms-dataverse-attribute": "modifiedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "ModifiedOn",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfby": {
+          "type": "string",
+          "title": "Modificado por (delegado)",
+          "x-ms-dataverse-attribute": "modifiedonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedOnBehalfBy",
+          "x-ms-dataverse-navigation-properties": [
+            "modifiedonbehalfby"
+          ],
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfbyname": {
+          "type": "string",
+          "title": "modifiedonbehalfbyname",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByName",
+          "x-ms-dataverse-attribute-of": "modifiedonbehalfby",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedonbehalfbyyominame": {
+          "type": "string",
+          "title": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByYomiName",
+          "x-ms-dataverse-attribute-of": "modifiedonbehalfby",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "overriddencreatedon": {
+          "type": "string",
+          "title": "Fecha de creación del registro",
+          "x-ms-dataverse-attribute": "overriddencreatedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "OverriddenCreatedOn"
+        },
+        "ownerid": {
+          "type": "string",
+          "title": "Propietario",
+          "x-ms-dataverse-attribute": "ownerid",
+          "x-ms-dataverse-type": "OwnerType",
+          "x-ms-schema-name": "OwnerId",
+          "required": true
+        },
+        "owneridname": {
+          "type": "string",
+          "title": "owneridname",
+          "x-ms-dataverse-attribute": "owneridname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdName",
+          "x-ms-dataverse-attribute-of": "ownerid",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owneridtype": {
+          "type": "string",
+          "title": "owneridtype",
+          "x-ms-dataverse-attribute": "owneridtype",
+          "x-ms-dataverse-type": "EntityNameType",
+          "x-ms-schema-name": "OwnerIdType",
+          "x-ms-dataverse-attribute-of": "ownerid",
+          "required": true
+        },
+        "owneridyominame": {
+          "type": "string",
+          "title": "owneridyominame",
+          "x-ms-dataverse-attribute": "owneridyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdYomiName",
+          "x-ms-dataverse-attribute-of": "ownerid",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningbusinessunit": {
+          "type": "string",
+          "title": "Unidad de negocio propietaria",
+          "x-ms-dataverse-attribute": "owningbusinessunit",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningBusinessUnit",
+          "x-ms-dataverse-navigation-properties": [
+            "owningbusinessunit"
+          ],
+          "x-ms-read-only": true
+        },
+        "owningbusinessunitname": {
+          "type": "string",
+          "title": "owningbusinessunitname",
+          "x-ms-dataverse-attribute": "owningbusinessunitname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwningBusinessUnitName",
+          "x-ms-dataverse-attribute-of": "owningbusinessunit",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningteam": {
+          "type": "string",
+          "title": "Equipo propietario",
+          "x-ms-dataverse-attribute": "owningteam",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningTeam",
+          "x-ms-dataverse-navigation-properties": [
+            "owningteam"
+          ],
+          "x-ms-read-only": true
+        },
+        "owninguser": {
+          "type": "string",
+          "title": "Usuario propietario",
+          "x-ms-dataverse-attribute": "owninguser",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningUser",
+          "x-ms-dataverse-navigation-properties": [
+            "owninguser"
+          ],
+          "x-ms-read-only": true
+        },
+        "statecode": {
+          "type": "string",
+          "title": "Estado",
+          "x-ms-dataverse-attribute": "statecode",
+          "x-ms-dataverse-type": "StateType",
+          "x-ms-schema-name": "statecode",
+          "required": true,
+          "enum": [
+            "Activo",
+            "Inactivo"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "cb06843d-d9eb-f111-84e9-6045bd95a149",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Estado",
+          "x-ms-optionSetType": "State"
+        },
+        "statecodename": {
+          "type": "string",
+          "title": "statecodename",
+          "x-ms-dataverse-attribute": "statecodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statecodeName",
+          "x-ms-dataverse-attribute-of": "statecode",
+          "x-ms-read-only": true
+        },
+        "statuscode": {
+          "type": "string",
+          "title": "Razón para el estado",
+          "x-ms-dataverse-attribute": "statuscode",
+          "x-ms-dataverse-type": "StatusType",
+          "x-ms-schema-name": "statuscode",
+          "enum": [
+            "Activo",
+            "Inactivo"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "d506843d-d9eb-f111-84e9-6045bd95a149",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Razón para el estado",
+          "x-ms-optionSetType": "Status"
+        },
+        "statuscodename": {
+          "type": "string",
+          "title": "statuscodename",
+          "x-ms-dataverse-attribute": "statuscodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statuscodeName",
+          "x-ms-dataverse-attribute-of": "statuscode",
+          "x-ms-read-only": true
+        },
+        "timezoneruleversionnumber": {
+          "type": "string",
+          "title": "Número de versión de regla de zona horaria",
+          "x-ms-dataverse-attribute": "timezoneruleversionnumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "TimeZoneRuleVersionNumber"
+        },
+        "utcconversiontimezonecode": {
+          "type": "string",
+          "title": "Código de zona horaria de conversión UTC",
+          "x-ms-dataverse-attribute": "utcconversiontimezonecode",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "UTCConversionTimeZoneCode"
+        },
+        "versionnumber": {
+          "type": "string",
+          "title": "Número de versión",
+          "x-ms-dataverse-attribute": "versionnumber",
+          "x-ms-dataverse-type": "BigIntType",
+          "x-ms-schema-name": "VersionNumber",
+          "x-ms-read-only": true
+        }
+      },
+      "required": [
+        "createdbyyominame",
+        "createdonbehalfbyyominame",
+        "loc_campanaempresaid",
+        "modifiedbyyominame",
+        "modifiedonbehalfbyyominame",
+        "ownerid",
+        "owneridname",
+        "owneridtype",
+        "owneridyominame",
+        "owningbusinessunitname",
+        "statecode"
+      ]
+    }
+  }
+}

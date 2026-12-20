@@ -40,6 +40,27 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "loc_campanacorreos": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "loc_campanacorreoid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "loc_campanaempresas": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "loc_campanaempresaid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "loc_campanas": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "loc_campanaid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "loc_contactos": {
     "tableId": "",
     "version": "",
