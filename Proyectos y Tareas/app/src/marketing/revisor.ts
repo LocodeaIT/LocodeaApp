@@ -89,6 +89,7 @@ export function revisar({ asunto = '', cuerpo = '', paso = 1, empresa = '', conP
 
   // Precios (regla de locodea.)
   if (/€|\beuros?\b|\bdesde \d|precio cerrado|a precio de/i.test(cuerpo)) errores.push('Aparece un precio o una fórmula de precio: en la prospección no se habla de importes.');
+  if (/\bpapel(es|eo)?\b|sin papeles?|a limpio/i.test(asunto + cuerpo)) errores.push('Habla de papel: el mensaje de locodea. es digitalizar sus sistemas con Microsoft, con programas suyos y a su medida (references/mensaje.md).');
 
   // Marca
   if (/\bLocodea\b|\bLOCODEA\b|\blocodea(?!\.)\b/.test(asunto + cuerpo.replace(/locodea\.com/gi, ''))) errores.push('La marca se escribe «locodea.» (minúscula y punto).');

@@ -2,6 +2,7 @@ import { useMemo, useState, lazy, Suspense } from 'react'
 import {
   BarChart3, Bot, CalendarDays, CalendarRange, Check, ChevronRight, ChevronsUpDown, FileText, FolderKanban, Handshake, Home, KanbanSquare, LogOut, Megaphone, Send,
   PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Target, Users,
+  Building2, ShieldCheck, TrendingUp,
 } from 'lucide-react'
 import { useApp, type Pantalla } from './store'
 import { Avatar, Avisos, Confirmador, Desplegable } from './ui/basicos'
@@ -35,6 +36,7 @@ const PantallaGestoria = lazy(() => import('./gestoria/screens/PantallaGestoria'
 const PantallaBoveda = lazy(() => import('./boveda/screens/PantallaBoveda'))
 const PantallaPropuestas = lazy(() => import('./propuestas/screens/PantallaPropuestas'))
 const PantallaMarketing = lazy(() => import('./marketing/screens/PantallaMarketing'))
+import { useMarketing } from './marketing/store'
 const PantallaTarifas = lazy(() => import('./tarifas/screens/PantallaTarifas'))
 const Contenido = lazy(() => import('./screens/Contenido'))
 const SkillsIA = lazy(() => import('./screens/SkillsIA'))
@@ -48,7 +50,6 @@ const NAV: { id: Pantalla; nombre: string; icono: typeof Home; seccion?: string 
   { id: 'tareas', nombre: 'Tareas', icono: KanbanSquare },
   { id: 'proyectos', nombre: 'Proyectos', icono: FolderKanban },
   { id: 'propuestas', nombre: 'Propuestas de clientes', icono: Handshake },
-  { id: 'marketing', nombre: 'Marketing', icono: Send },
   { id: 'skills', nombre: 'Skills y agentes de IA', icono: Bot },
   { id: 'reuniones', nombre: 'Reuniones', icono: CalendarDays, seccion: 'Seguimiento' },
   { id: 'agenda', nombre: 'Calendario de reuniones', icono: CalendarRange },
@@ -56,10 +57,19 @@ const NAV: { id: Pantalla; nombre: string; icono: typeof Home; seccion?: string 
   { id: 'analisis', nombre: 'Análisis', icono: BarChart3 },
   { id: 'informes', nombre: 'Informes', icono: FileText },
   { id: 'equipo', nombre: 'Equipo', icono: Users },
+  { id: 'marketing', nombre: 'Campañas', icono: Send, seccion: 'Marketing' },
+  { id: 'mk-empresas', nombre: 'Empresas a captar', icono: Building2 },
+  { id: 'mk-permiso', nombre: 'Pedir permiso', icono: ShieldCheck },
+  { id: 'mk-resultados', nombre: 'Resultados', icono: TrendingUp },
 ]
+
+/** Cada apartado del grupo Marketing abre la misma pantalla en su pestaña. */
+const PESTANA_MARKETING = { marketing: 'campana', 'mk-empresas': 'empresas', 'mk-permiso': 'permiso', 'mk-resultados': 'resultados' } as const
+const esMarketing = (p: Pantalla): p is keyof typeof PESTANA_MARKETING => p in PESTANA_MARKETING
 
 export default function App() {
   const { cargando, error, yo, datos, pantalla, setPantalla, entrarComo, salir, recargar } = useApp()
+  const mk = useMarketing()
   const [colapsada, setColapsada] = useState(false)
   const [menu, setMenu] = useState(false)
   const [busqueda, setBusqueda] = useState('')
@@ -70,8 +80,9 @@ export default function App() {
     const semana = datos.semanas.find(s => s.inicio === lunesDe(hoy()))
     const mios = semana ? datos.objetivos.filter(o => o.semanaId === semana.id && o.responsableId === yo.id && o.estado === 'pendiente').length : 0
     const vencidas = datos.tareas.filter(t => t.estado !== 'hecha' && esVencida(t.vence) && !t.personal && !t.padreId).length
-    return { objetivos: mios, tareas: vencidas }
-  }, [datos, yo])
+    const porPedir = mk.empresas.filter(e => e.fase === 'propuesta').length
+    return { objetivos: mios, tareas: vencidas, 'mk-permiso': porPedir }
+  }, [datos, yo, mk.empresas])
 
   if (cargando) {
     return <div className="carga"><div className="interior"><div className="spinner" /><span>Cargando Locodea…</span></div></div>
@@ -82,7 +93,7 @@ export default function App() {
   if (!yo) return <Login />
 
   const pantallaActiva: Pantalla = pantalla === 'midia' ? 'inicio' : pantalla
-  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' || pantallaActiva === 'marketing' ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
+  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' || esMarketing(pantallaActiva) ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
   const migas = migasDe(pantallaActiva)
 
   return (
@@ -151,7 +162,7 @@ export default function App() {
 
         <main className="contenido" key={pantallaActiva}>
           <Suspense fallback={<div className="carga"><div className="spinner" /></div>}>
-            {Pantalla ? <Pantalla abrirTarea={setTareaAbierta} /> : esPantallaGestion(pantallaActiva) ? <PantallaGestion /> : esPantallaGestoria(pantallaActiva) ? <PantallaGestoria /> : esPantallaBoveda(pantallaActiva) ? <PantallaBoveda /> : pantallaActiva === 'propuestas' ? <PantallaPropuestas /> : pantallaActiva === 'marketing' ? <PantallaMarketing /> : pantallaActiva === 'tarifas' ? <PantallaTarifas /> : <PantallaCrm />}
+            {Pantalla ? <Pantalla abrirTarea={setTareaAbierta} /> : esPantallaGestion(pantallaActiva) ? <PantallaGestion /> : esPantallaGestoria(pantallaActiva) ? <PantallaGestoria /> : esPantallaBoveda(pantallaActiva) ? <PantallaBoveda /> : pantallaActiva === 'propuestas' ? <PantallaPropuestas /> : esMarketing(pantallaActiva) ? <PantallaMarketing pestana={PESTANA_MARKETING[pantallaActiva]} /> : pantallaActiva === 'tarifas' ? <PantallaTarifas /> : <PantallaCrm />}
           </Suspense>
         </main>
       </div>

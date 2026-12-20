@@ -22,13 +22,12 @@ import { importarEmpresas } from '../importar'
 import { ChipCorreo, ChipFase, Kpi, copiar, fechaHoraCorta, porcentaje } from './comunes'
 import { FichaEmpresa } from './FichaEmpresa'
 
-type Pestana = 'campana' | 'empresas' | 'permiso' | 'resultados'
+export type Pestana = 'campana' | 'empresas' | 'permiso' | 'resultados'
 const PREF_CAMPANA = 'locodea.marketing.campana'
 
-export default function PantallaMarketing() {
+export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: Pestana }) {
   const m = useMarketing()
   const { avisar } = useApp()
-  const [pestana, setPestana] = useState<Pestana>('campana')
   const [campanaId, setCampanaId] = useState<string | null>(() => { try { return localStorage.getItem(PREF_CAMPANA) } catch { return null } })
   const [abierta, setAbierta] = useState<string | null>(null)
   const [nueva, setNueva] = useState(false)
@@ -92,12 +91,7 @@ export default function PantallaMarketing() {
       </Cabecera>
 
       <div className="mk-pestanas">
-        <Segmentado valor={pestana} onCambio={setPestana} etiqueta="Sección" opciones={[
-          { valor: 'campana', etiqueta: 'Campaña' },
-          { valor: 'empresas', etiqueta: `Empresas (${empresas.length})` },
-          { valor: 'permiso', etiqueta: `Pedir permiso${pendientesPermiso ? ` (${pendientesPermiso})` : ''}` },
-          { valor: 'resultados', etiqueta: 'Resultados' },
-        ]} />
+        <b className="mk-pestana-titulo">{{ campana: 'Campaña', empresas: `Empresas a captar (${empresas.length})`, permiso: `Pedir permiso${pendientesPermiso ? ` (${pendientesPermiso})` : ''}`, resultados: 'Resultados' }[pestana]}</b>
         <span className={`chip ${campana.enMarcha ? 'ok punto' : 'contorno'}`}>{campana.enMarcha ? 'En marcha' : 'En pausa'}</span>
         <span className={`chip ${campana.modo === 'real' ? 'error' : 'acento'}`}>{campana.modo === 'real' ? 'Envío real' : 'Borradores en Outlook'}</span>
       </div>

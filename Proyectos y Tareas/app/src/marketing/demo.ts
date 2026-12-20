@@ -40,7 +40,7 @@ function semilla(): Datos {
     empresa(1, { empresa: 'Talleres Ribera', web: 'talleresribera.example', sector: 'Mantenimiento industrial', municipio: 'Alcalá de Henares', empleados: 35,
       contacto: 'Lucía Martín', cargo: 'Gerente', correo: 'lucia@talleresribera.example', fase: 'propuesta', puntuacion: 82,
       senales: '· Oferta de empleo de administrativo para «pasar partes a Excel».\n· 4 reseñas de clientes que se quejan de esperar el parte firmado.',
-      investigacion: 'Mantenimiento de climatización e instalaciones en naves del Corredor. 3 furgonetas, partes en papel.',
+      investigacion: 'Mantenimiento de climatización e instalaciones en naves del Corredor. 3 furgonetas, cada parte va por su lado.',
       tipoPropuesta: 'parte-mantenimiento', tituloPropuesta: 'Parte de trabajo con firma para Talleres Ribera', propuestaUrl: 'https://example.com/ribera', maquetaUrl: 'https://example.com/ribera/maqueta',
       mensajePermiso: 'Hola Lucía, he visto que buscáis a alguien para pasar los partes a Excel. Os he preparado una maqueta de parte en el móvil con firma del cliente. ¿Te la mando por correo?',
       guion: '1. Presentación en una frase.\n2. «He visto la oferta de administrativo…»\n3. Pedir permiso para mandar la maqueta.' }),
@@ -54,7 +54,7 @@ function semilla(): Datos {
       fechaRespuesta: `${sumarDias(hoy(), -12)}T10:14:00.000Z`, respuesta: 'Me interesa, ¿podéis el jueves a las 10?' }),
     empresa(5, { empresa: 'Plásticos Camarma', sector: 'Fabricación', municipio: 'Camarma de Esteruelas', empleados: 85, contacto: '', fase: 'cargada' }),
     empresa(6, { empresa: 'Transportes Vega', sector: 'Transporte', municipio: 'Alcalá de Henares', empleados: 30, contacto: 'Irene Vega', cargo: 'Gerente', correo: 'irene@tvega.example',
-      fase: 'investigada', puntuacion: 58, senales: '· Albaranes en papel en las fotos de su web.', tipoPropuesta: 'entregas' }),
+      fase: 'investigada', puntuacion: 58, senales: '· Albaranes firmados a mano en las fotos de su web.', tipoPropuesta: 'entregas' }),
   ]
   const correos = [
     ...secuencia('demo-emp-1', 'Lucía Martín', 'lucia@talleresribera.example', 'partes de mantenimiento en Talleres Ribera'),
