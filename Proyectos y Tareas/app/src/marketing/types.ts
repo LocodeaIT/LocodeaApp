@@ -176,7 +176,7 @@ export const REGLAS_DEFECTO: ReglasEnvio = {
 export const PIE_LEGAL = 'Comunicación comercial de locodea. Te escribo porque {permiso}. Usamos tu correo solo para esta conversación. Si prefieres que no te vuelva a escribir, contesta «baja» y no recibirás más correos. Privacidad: https://locodea.com/privacidad.html'
 
 export function campanaVacia(): Omit<Campana, 'id'> {
-  return { nombre: '', descripcion: '', enMarcha: false, modo: 'borradores', remitente: 'admin@locodea.com', reglas: { ...REGLAS_DEFECTO }, activa: true }
+  return { nombre: '', descripcion: '', enMarcha: false, modo: 'borradores', remitente: 'info@locodea.com', reglas: { ...REGLAS_DEFECTO }, activa: true }
 }
 
 export function empresaVacia(): Omit<EmpresaCampana, 'id' | 'creadoEl'> {

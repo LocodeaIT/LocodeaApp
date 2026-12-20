@@ -34,7 +34,7 @@ function secuencia(empresaId: string, nombre: string, para: string, tema: string
 function semilla(): Datos {
   const campanas: Campana[] = [{
     id: CAMPANA, nombre: 'Piloto Henares', descripcion: 'Cinco empresas del Corredor con un desarrollo gratuito cada una.', enMarcha: false,
-    modo: 'borradores', remitente: 'admin@locodea.com', reglas: { ...REGLAS_DEFECTO }, activa: true,
+    modo: 'borradores', remitente: 'info@locodea.com', reglas: { ...REGLAS_DEFECTO }, activa: true,
   }]
   const empresas: EmpresaCampana[] = [
     empresa(1, { empresa: 'Talleres Ribera', web: 'talleresribera.example', sector: 'Mantenimiento industrial', municipio: 'Alcalá de Henares', empleados: 35,

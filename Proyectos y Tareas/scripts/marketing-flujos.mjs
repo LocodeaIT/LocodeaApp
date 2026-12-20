@@ -35,6 +35,8 @@ const CONEXION_DATAVERSE = process.env.CONEXION_DATAVERSE ?? 'a26470d3775f451c85
 
 // opciones (scripts/marketing-esquema.mjs)
 const MODO_REAL = 412000721
+const REMITENTE = 'admin@locodea.com' // si la campaña no dice otro
+const BUZON_RESPUESTAS = process.env.BUZON_RESPUESTAS ?? 'info@locodea.com' // buzón compartido donde llegan las respuestas
 const FASE = { permiso: 412000733, secuencia: 412000734, respondio: 412000735, reunion: 412000736, cliente: 412000737, noContactar: 412000739 }
 const ESTADO = { esperando: 412000750, programado: 412000751, borrador: 412000752, enviado: 412000753, cancelado: 412000754, error: 412000755 }
 
@@ -97,25 +99,23 @@ const enviar = definicion(
       cadena({
         Correos_debidos: listar('loc_campanacorreos', `loc_estadocorreo eq ${ESTADO.programado} and loc_programadopara le @{utcNow()}`, {
           $orderby: 'loc_programadopara asc', $top: 1,
-          $expand: 'loc_Campana($select=loc_enmarcha,loc_modo),loc_CampanaEmpresa($select=loc_fase,loc_correo)',
+          $expand: 'loc_Campana($select=loc_enmarcha,loc_modo,loc_remitente),loc_CampanaEmpresa($select=loc_fase,loc_correo)',
         }),
         Cada_correo: {
           type: 'Foreach', foreach: "@outputs('Correos_debidos')?['body/value']",
           actions: cadena({
-            // más de 3 horas tarde (flujo apagado, festivo…): vuelve a la cola para que la app le dé otra hora
-            Atrasado: si({ less: [`@${it('loc_programadopara')}`, "@addHours(utcNow(),-3)"] },
-              { Devolver_a_la_cola: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, volverAEsperar) },
-              {
-                Empresa_abierta: si({ or: [{ equals: [`@${empresaDe('loc_fase')}`, FASE.permiso] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.secuencia] }] },
+              Empresa_abierta: si({ or: [{ equals: [`@${empresaDe('loc_fase')}`, FASE.permiso] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.secuencia] }] },
                   {
                     Campana_en_marcha: si({ equals: [`@${campanaDe('loc_enmarcha')}`, true] },
                       cadena({
                         Anterior_salio: listar('loc_campanacorreos',
-                          `_loc_campanaempresa_value eq @{${it('_loc_campanaempresa_value')}} and loc_paso eq @{sub(${it('loc_paso')},1)} and (loc_estadocorreo eq ${ESTADO.enviado} or loc_estadocorreo eq ${ESTADO.borrador})`,
+                          `_loc_campanaempresa_value eq @{${it('_loc_campanaempresa_value')}} and loc_paso eq @{sub(${it('loc_paso')},1)} and (loc_estadocorreo eq ${ESTADO.enviado} or loc_estadocorreo eq ${ESTADO.borrador}) and loc_enviadoel le @{addDays(utcNow(),mul(-1,coalesce(${it('loc_diastras')},0)))}`,
                           { $select: 'loc_campanacorreoid', $top: 1 }),
                         Puede_salir: si({ or: [{ lessOrEquals: [`@${it('loc_paso')}`, 1] }, { greater: [`@length(outputs('Anterior_salio')?['body/value'])`, 0] }] },
                           cadena({
                             Mensaje: compose({
+                              // sale como el remitente de la campaña (info@): admin@ tiene «Enviar como» en ese buzón
+                              from: { emailAddress: { address: `@coalesce(${campanaDe('loc_remitente')},'${REMITENTE}')` } },
                               subject: `@${it('loc_asunto')}`,
                               body: { contentType: 'Text', content: `@${it('loc_cuerpo')}` },
                               toRecipients: [{ emailAddress: { address: `@${it('loc_para')}`, name: `@coalesce(${it('loc_nombrepara')},'')` } }],
@@ -142,14 +142,20 @@ const enviar = definicion(
                               runAfter: { Envio_real: ['Failed', 'TimedOut', 'Skipped'] },
                             },
                           }),
-                          // el anterior aún no salió: a la cola, la app le dará hora detrás del anterior
-                          { Esperar_al_anterior: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, volverAEsperar) }),
+                          // el anterior aún no salió (o salió hace poco): lo vuelve a mirar mañana, sin pasar por la app
+                          cadena({
+                            Anterior_fallido: listar('loc_campanacorreos',
+                              `_loc_campanaempresa_value eq @{${it('_loc_campanaempresa_value')}} and loc_paso eq @{sub(${it('loc_paso')},1)} and (loc_estadocorreo eq ${ESTADO.error} or loc_estadocorreo eq ${ESTADO.cancelado})`,
+                              { $select: 'loc_campanacorreoid', $top: 1 }),
+                            Anterior_no_salio: si({ greater: [`@length(outputs('Anterior_fallido')?['body/value'])`, 0] },
+                              { Cancelar_por_el_anterior: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, { loc_estadocorreo: ESTADO.cancelado, loc_error: 'No salió el correo anterior de la secuencia.' }) },
+                              { Esperar_al_anterior: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, { loc_programadopara: '@addDays(utcNow(),1)' }) }),
+                          })),
                       }),
                       { Campana_parada: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, volverAEsperar) }),
                   },
                   // respondió, no interesa o baja: este correo ya no sale
                   { Cancelar: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, { loc_estadocorreo: ESTADO.cancelado }) }),
-              }),
           }),
         },
       })),
@@ -163,19 +169,12 @@ const asunto = `toLower(coalesce(${t('subject')},''))`
 const remite = `toLower(coalesce(${t('from')},''))`
 const texto = `toLower(coalesce(${t('bodyPreview')},''))`
 
-const respuestas = definicion(
+const respuestasDe = disparador => definicion(
+  { Al_llegar_un_correo: { type: 'OpenApiConnectionNotification', splitOn: "@triggerOutputs()?['body/value']", inputs: { ...disparador, authentication: auth } } },
   {
-    Al_llegar_un_correo: {
-      type: 'OpenApiConnectionNotification', splitOn: "@triggerOutputs()?['body/value']",
-      inputs: {
-        host: { apiId: '/providers/Microsoft.PowerApps/apis/shared_office365', connectionName: 'shared_office365', operationId: 'OnNewEmailV3' },
-        parameters: { folderPath: 'Inbox', importance: 'Any', fetchOnlyWithAttachment: false, includeAttachments: false }, authentication: auth,
-      },
-    },
-  },
-  {
-    Correo_de_campana: listar('loc_campanacorreos', `loc_conversacionid eq '@{replace(coalesce(${t('conversationId')},'-'),'''','''''')}'`, {
-      $select: 'loc_campanacorreoid,_loc_campanaempresa_value', $top: 1, $expand: 'loc_CampanaEmpresa($select=loc_fase)',
+    // por la conversación; si no, por quien escribe: alguien a quien ya le salió un correo de campaña
+    Correo_de_campana: listar('loc_campanacorreos', `loc_conversacionid eq '@{replace(coalesce(${t('conversationId')},'-'),'''','''''')}' or (loc_para eq '@{replace(coalesce(${t('from')},'-'),'''','''''')}' and loc_estadocorreo eq ${ESTADO.enviado})`, {
+      $select: 'loc_campanacorreoid,_loc_campanaempresa_value', $top: 1, $orderby: 'loc_enviadoel desc', $expand: 'loc_CampanaEmpresa($select=loc_fase)',
     }),
     Es_de_campana: si({ greater: ["@length(outputs('Correo_de_campana')?['body/value'])", 0] },
       cadena({
@@ -202,9 +201,19 @@ const respuestas = definicion(
   },
 )
 
+const respuestasAdmin = respuestasDe({
+  host: { apiId: '/providers/Microsoft.PowerApps/apis/shared_office365', connectionName: 'shared_office365', operationId: 'OnNewEmailV3' },
+  parameters: { folderPath: 'Inbox', importance: 'Any', fetchOnlyWithAttachment: false, includeAttachments: false },
+})
+const respuestasInfo = respuestasDe({
+  host: { apiId: '/providers/Microsoft.PowerApps/apis/shared_office365', connectionName: 'shared_office365', operationId: 'SharedMailboxOnNewEmailV2' },
+  parameters: { mailboxAddress: BUZON_RESPUESTAS, folderId: 'Inbox', importance: 'Any', hasAttachments: false, includeAttachments: false },
+})
+
 const FLUJOS = [
   ['Marketing · enviar correos', enviar],
-  ['Marketing · leer respuestas', respuestas],
+  ['Marketing · leer respuestas', respuestasAdmin],
+  ['Marketing · leer respuestas de info', respuestasInfo],
 ]
 
 // ─────────────────────────────────────────────── publicar

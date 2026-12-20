@@ -180,9 +180,9 @@ function VistaCampana({ campanaId, empresas, correos, onAbrir }: { campanaId: st
           <Campo label="Modo">
             <Segmentado valor={campana.modo} onCambio={v => void cambiarModo(v)} etiqueta="Modo" opciones={[{ valor: 'borradores', etiqueta: 'Borradores en Outlook' }, { valor: 'real', etiqueta: 'Envío real' }]} />
           </Campo>
-          <p className="mk-nota">Desde <b>{campana.remitente}</b>. {campana.reglas.dias.length === 4 ? 'De lunes a jueves' : 'Días elegidos'}, de {campana.reglas.ventanas.join(' y ')}.
+          <p className="mk-nota">Sale como <b>{campana.remitente}</b> (lo envía admin@ con permiso «Enviar como»). {campana.reglas.dias.length === 4 ? 'De lunes a jueves' : 'Días elegidos'}, de {campana.reglas.ventanas.join(' y ')}.
             Rampa {campana.reglas.rampa.join(' → ')} al día; {campana.reglas.esperaMin}–{campana.reglas.esperaMax} min entre correos; un primer correo al día por empresa.</p>
-          <p className="mk-nota">Si contestan, la secuencia se para sola. Si escriben «baja», pasan a No contactar. No se mide la apertura (sin píxel).</p>
+          <p className="mk-nota">Con la campaña en marcha no hace falta abrir la app: Power Automate envía cada correo a su hora, espera los días entre uno y otro y lee las respuestas en {campana.remitente} y en admin@. Si contestan, la secuencia se para sola. Si escriben «baja», pasan a No contactar. No se mide la apertura (sin píxel).</p>
           <Campo label="Remitente">
             <input defaultValue={campana.remitente} onBlur={ev => { const v = ev.target.value.trim(); if (v && v !== campana.remitente) void m.guardarCampana({ ...campana, remitente: v }) }} />
           </Campo>

@@ -43,9 +43,10 @@
         },
         "parameters": {
           "entityName": "loc_campanacorreos",
-          "$filter": "loc_conversacionid eq '@{replace(coalesce(triggerOutputs()?['body/conversationId'],'-'),'''','''''')}'",
+          "$filter": "loc_conversacionid eq '@{replace(coalesce(triggerOutputs()?['body/conversationId'],'-'),'''','''''')}' or (loc_para eq '@{replace(coalesce(triggerOutputs()?['body/from'],'-'),'''','''''')}' and loc_estadocorreo eq 412000753)",
           "$select": "loc_campanacorreoid,_loc_campanaempresa_value",
           "$top": 1,
+          "$orderby": "loc_enviadoel desc",
           "$expand": "loc_CampanaEmpresa($select=loc_fase)"
         },
         "authentication": "@parameters('$authentication')"

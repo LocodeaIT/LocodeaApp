@@ -60,7 +60,7 @@ function leerReglas(v: unknown): ReglasEnvio {
 
 const leerCampana = (f: Fila): Campana => ({
   id: f.loc_campanaid, nombre: txt(f.loc_nombre), descripcion: txt(f.loc_descripcion), enMarcha: !!f.loc_enmarcha,
-  modo: DE_MODO[f.loc_modo] ?? 'borradores', remitente: txt(f.loc_remitente) || 'admin@locodea.com', reglas: leerReglas(f.loc_config),
+  modo: DE_MODO[f.loc_modo] ?? 'borradores', remitente: txt(f.loc_remitente) || 'info@locodea.com', reglas: leerReglas(f.loc_config),
   activa: f.loc_estado !== CAMPANA_CERRADA,
 })
 const escribirCampana = (c: Campana) => ({
