@@ -11,9 +11,15 @@
  *  - Un solo primer correo al día por dominio (dos personas de la misma
  *    empresa nunca reciben el primero el mismo día).
  *  - El correo 2 sale N días hábiles después del 1, y el 3 después del 2.
+ *  - Tope de preguntas por campaña (50 por defecto).
  *
- * Solo programa correos de empresas con permiso registrado y de campañas en
- * marcha. Los que ya están programados o enviados ocupan su hueco.
+ * En una campaña en marcha programa dos cosas: la pregunta (correo 0) de las
+ * empresas con la propuesta publicada y sin permiso, y la secuencia (1 a 3) de
+ * las que ya tienen permiso. Primero van las que tienen permiso; luego las
+ * preguntas, de más a menos puntuación. A quien ya dio permiso no se le
+ * pregunta: su pregunta se cancela. Lo que ya está programado o enviado ocupa
+ * su hueco. Tras un «sí» a la pregunta, la secuencia la programa Power
+ * Automate (scripts/marketing-flujos.mjs).
  */
 import type { Campana, CorreoCampana, EmpresaCampana, ReglasEnvio } from './types'
 import { FASES_CERRADAS } from './types'
@@ -117,6 +123,8 @@ export interface Planificacion {
   horas: Map<string, string>
   /** Correos que no han encontrado hueco en el horizonte (por ejemplo, sin franjas). */
   sinHueco: string[]
+  /** Preguntas que ya no hacen falta: la empresa dio permiso por otro canal. */
+  cancelar: string[]
 }
 
 /** Un correo con un hueco por rellenar ({{propuesta}}, {{maqueta}}…) no está listo para salir. */
@@ -124,6 +132,11 @@ export const correoListo = (c: Pick<CorreoCampana, 'asunto' | 'cuerpo'>): boolea
 
 export function puedeRecibir(e: EmpresaCampana): boolean {
   return !!e.permisoCanal && !!e.permisoFecha && !!e.correo && !FASES_CERRADAS.includes(e.fase)
+}
+
+/** A quien se le puede mandar la pregunta: propuesta publicada, correo y sin permiso todavía. */
+export function puedePreguntar(e: EmpresaCampana): boolean {
+  return e.fase === 'propuesta' && !e.permisoFecha && !!e.correo && !!e.propuestaUrl.trim()
 }
 
 /**
@@ -134,7 +147,8 @@ export function planificar(campana: Campana, empresas: EmpresaCampana[], correos
   const reglas = campana.reglas
   const horas = new Map<string, string>()
   const sinHueco: string[] = []
-  if (!campana.enMarcha) return { horas, sinHueco }
+  const cancelar: string[] = []
+  if (!campana.enMarcha) return { horas, sinHueco, cancelar }
 
   const hoyMadrid = enMadrid(ahora)
   const inicio = reglas.inicio ?? hoyMadrid.fecha
@@ -162,8 +176,9 @@ export function planificar(campana: Campana, empresas: EmpresaCampana[], correos
   for (const c of deCampana) {
     const cuando = c.enviadoEl ?? c.programadoPara
     if (!cuando || c.estado === 'cancelado' || c.estado === 'esperando') continue
-    ocupar(new Date(cuando), c.paso === 1, dominioDe(c.para || empresaDe.get(c.empresaId)?.correo || ''))
+    ocupar(new Date(cuando), c.paso <= 1, dominioDe(c.para || empresaDe.get(c.empresaId)?.correo || ''))
   }
+  let preguntas = deCampana.filter(c => c.paso === 0 && c.estado !== 'cancelado' && c.estado !== 'esperando').length
 
   /** Primer hueco libre a partir de una fecha (y, si es hoy, de ahora). */
   const hueco = (desde: string, id: string, primero: boolean, dominio: string): Date | null => {
@@ -189,7 +204,9 @@ export function planificar(campana: Campana, empresas: EmpresaCampana[], correos
     .sort((a, b) => (a.permisoFecha ?? '').localeCompare(b.permisoFecha ?? '') || a.empresa.localeCompare(b.empresa))
 
   for (const e of conPermiso) {
-    const secuencia = (porEmpresa.get(e.id) ?? []).filter(c => c.estado !== 'cancelado').sort((a, b) => a.paso - b.paso)
+    // ya dijo que sí: la pregunta sobra
+    for (const c of porEmpresa.get(e.id) ?? []) if (c.paso === 0 && c.estado === 'esperando') cancelar.push(c.id)
+    const secuencia = (porEmpresa.get(e.id) ?? []).filter(c => c.estado !== 'cancelado' && c.paso >= 1).sort((a, b) => a.paso - b.paso)
     let anterior: string | null = null // fecha de Madrid del correo anterior
     for (const c of secuencia) {
       const yaTiene = c.enviadoEl ?? c.programadoPara ?? horas.get(c.id) ?? null
@@ -207,7 +224,24 @@ export function planificar(campana: Campana, empresas: EmpresaCampana[], correos
       anterior = enMadrid(instante).fecha
     }
   }
-  return { horas, sinHueco }
+
+  // la pregunta, por tandas: lo que deja libre la rampa, hasta el tope de la campaña
+  const aPreguntar = empresas
+    .filter(e => e.campanaId === campana.id && puedePreguntar(e))
+    .sort((a, b) => (b.puntuacion ?? 0) - (a.puntuacion ?? 0) || a.empresa.localeCompare(b.empresa))
+  for (const e of aPreguntar) {
+    const c = (porEmpresa.get(e.id) ?? []).find(x => x.paso === 0 && x.estado === 'esperando' && !x.programadoPara)
+    if (!c) continue
+    if (preguntas >= (reglas.topePreguntas ?? 50)) break
+    if (!correoListo(c)) { sinHueco.push(c.id); continue }
+    const dominio = dominioDe(c.para || e.correo)
+    const instante = hueco(hoyMadrid.fecha, c.id, true, dominio)
+    if (!instante) { sinHueco.push(c.id); continue }
+    horas.set(c.id, instante.toISOString())
+    ocupar(instante, true, dominio)
+    preguntas++
+  }
+  return { horas, sinHueco, cancelar }
 }
 
 /** Texto del permiso para el pie legal: «me dijiste el 3 de diciembre por LinkedIn que te lo enviara». */

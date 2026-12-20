@@ -38,8 +38,8 @@ describe('reglas de ritmo', () => {
   })
   it('la rampa sube por semanas', () => {
     expect(cupoDelDia('2027-01-11', '2027-01-11', REGLAS_DEFECTO)).toBe(5)
-    expect(cupoDelDia('2027-01-18', '2027-01-11', REGLAS_DEFECTO)).toBe(10)
-    expect(cupoDelDia('2027-03-01', '2027-01-11', REGLAS_DEFECTO)).toBe(25)
+    expect(cupoDelDia('2027-01-18', '2027-01-11', REGLAS_DEFECTO)).toBe(8)
+    expect(cupoDelDia('2027-03-01', '2027-01-11', REGLAS_DEFECTO)).toBe(20)
     expect(cupoDelDia('2027-01-04', '2027-01-11', REGLAS_DEFECTO)).toBe(0)
   })
   it('la espera es estable y está dentro del rango', () => {
@@ -92,6 +92,43 @@ describe('planificar', () => {
   it('quien ya respondió no recibe nada', () => {
     const p = planificar(campana(), [empresa('a', { fase: 'respondio' })], [correo('a2', 'a', 2)], LUNES)
     expect(p.horas.size).toBe(0)
+  })
+})
+
+describe('la pregunta (correo 0)', () => {
+  const sinPermiso = (id: string, parcial: Partial<EmpresaCampana> = {}) =>
+    empresa(id, { permisoCanal: null, permisoFecha: null, fase: 'propuesta', propuestaUrl: `https://locodea.com/p/${id}`, ...parcial })
+
+  it('sale sin permiso si la propuesta está publicada, y nada más', () => {
+    const es = [sinPermiso('a')]
+    const cs = [correo('a0', 'a', 0), correo('a1', 'a', 1), correo('a2', 'a', 2)]
+    const p = planificar(campana(), es, cs, LUNES)
+    expect([...p.horas.keys()]).toEqual(['a0'])
+  })
+  it('sin propuesta publicada o sin correo, no sale', () => {
+    const es = [sinPermiso('a', { propuestaUrl: '' }), sinPermiso('b', { correo: '' })]
+    const p = planificar(campana(), es, [correo('a0', 'a', 0), correo('b0', 'b', 0)], LUNES)
+    expect(p.horas.size).toBe(0)
+  })
+  it('a quien ya dio permiso no se le pregunta: recibe la propuesta', () => {
+    const p = planificar(campana(), [empresa('a')], [correo('a0', 'a', 0), correo('a1', 'a', 1)], LUNES)
+    expect(p.cancelar).toEqual(['a0'])
+    expect(p.horas.has('a1')).toBe(true)
+  })
+  it('va por tandas y para en el tope de la campaña', () => {
+    const es = Array.from({ length: 12 }, (_, i) => sinPermiso(`e${i}`, { puntuacion: i }))
+    const cs = es.map(e => correo(`${e.id}-0`, e.id, 0))
+    const p = planificar(campana({ reglas: { ...REGLAS_DEFECTO, inicio: '2027-01-11', topePreguntas: 7 } }), es, cs, LUNES)
+    expect(p.horas.size).toBe(7)
+    const lunes = [...p.horas.entries()].filter(([, h]) => enMadrid(new Date(h)).fecha === '2027-01-11').map(([id]) => id)
+    expect(lunes).toHaveLength(5)
+    expect(lunes).toContain('e11-0') // primero, las de más puntuación
+  })
+  it('el revisor no deja enlaces ni huecos en la pregunta', () => {
+    const r = revisar({ asunto: 'calidad en Quiadsa', cuerpo: 'Hola,\n\nOs he preparado algo: https://locodea.com/p/x ¿Lo veis?\n\nSi no os interesa, contestad baja.', paso: 0, empresa: 'Quiadsa' })
+    expect(r.errores.some(e => e.includes('sin enlaces'))).toBe(true)
+    const r1 = revisar({ asunto: 'la propuesta para Quiadsa', cuerpo: 'Hola,\n\nAquí la tenéis: https://locodea.com/p/x ¿Os encaja verla juntos?\n\nSi no, contesta baja.', paso: 1, empresa: 'Quiadsa' })
+    expect(r1.errores.some(e => e.includes('enlace'))).toBe(false)
   })
 })
 

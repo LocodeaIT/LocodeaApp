@@ -1,18 +1,21 @@
 /**
  * Flujos de Power Automate de Marketing (sección Marketing de la Locodea App).
  *
- *  A · «Marketing · enviar correos»: cada 10 minutos coge el correo programado
- *      más antiguo cuya hora ya ha llegado y, si la campaña está en marcha y la
- *      empresa sigue abierta, lo crea en el buzón de la conexión de Outlook:
- *      como borrador (modo Borradores) o enviado (modo Envío real). Guarda los
- *      ids de Outlook para reconocer la respuesta. Uno por pasada: el ritmo lo
- *      marca la hora que puso la app. El correo 2 y el 3 solo salen si el
- *      anterior ya salió.
- *  B · «Marketing · leer respuestas»: con cada correo que entra en la bandeja,
- *      busca su conversación entre los correos de campaña. Si es una respuesta,
- *      apunta la respuesta y pasa la empresa a «Respondió»; si pide la baja o
- *      es un rebote, a «No contactar». En los dos casos cancela lo pendiente.
- *      Las respuestas automáticas (fuera de la oficina) no cuentan.
+ *  A · «Marketing · enviar correos»: cada 10 minutos, de lunes a jueves en las
+ *      franjas de envío, coge el correo programado más antiguo cuya hora ya ha
+ *      llegado y, si la campaña está en marcha, lo crea en Outlook como
+ *      borrador (modo Borradores) o lo envía (modo Envío real). Uno por pasada.
+ *      La pregunta (paso 0) sale sin permiso si la propuesta está publicada; la
+ *      propuesta y los seguimientos (1 a 3), solo con permiso y si el anterior
+ *      salió hace los días que tocan. Frenos: si en 7 días hay 3 empresas en
+ *      «No contactar» (rebotes o bajas) o en un día 3 errores, pausa la campaña
+ *      y deja el motivo en su configuración.
+ *  B · «Marketing · leer respuestas» (admin@) y «… de info» (info@): con cada
+ *      correo que entra, busca su conversación entre los correos de campaña.
+ *      Si contestan a la pregunta con interés, apunta el permiso y programa la
+ *      propuesta y sus seguimientos. Si dicen que no, «No interesa»; si piden la
+ *      baja o rebota, «No contactar»; cualquier otra respuesta, «Respondió». En
+ *      esos casos cancela lo pendiente. Las respuestas automáticas no cuentan.
  *
  * Uso:
  *   node scripts/marketing-flujos.mjs                → escribe los JSON en scripts/flujos-marketing/
@@ -37,7 +40,13 @@ const CONEXION_DATAVERSE = process.env.CONEXION_DATAVERSE ?? 'a26470d3775f451c85
 const MODO_REAL = 412000721
 const REMITENTE = 'admin@locodea.com' // si la campaña no dice otro
 const BUZON_RESPUESTAS = process.env.BUZON_RESPUESTAS ?? 'info@locodea.com' // buzón compartido donde llegan las respuestas
-const FASE = { permiso: 412000733, secuencia: 412000734, respondio: 412000735, reunion: 412000736, cliente: 412000737, noContactar: 412000739 }
+const FASE = { propuesta: 412000732, permiso: 412000733, secuencia: 412000734, respondio: 412000735, reunion: 412000736, cliente: 412000737, noInteresa: 412000738, noContactar: 412000739 }
+const CANAL_NOS_ESCRIBIO = 412000743
+// mismas reglas que REGLAS_DEFECTO de la app (app/src/marketing/types.ts)
+const FESTIVOS = ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01', '2027-01-06', '2027-03-25', '2027-03-26', '2027-05-03', '2027-05-15', '2027-10-12', '2027-11-01', '2027-12-06', '2027-12-08', '2027-12-24', '2027-12-31']
+const FIRMA = "concat('Jesús Alonso',decodeUriComponent('%0A'),'locodea. · consultora de Power Platform para pymes')"
+const NL = "decodeUriComponent('%0A')"
+const MESES = "createArray('enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre')"
 const ESTADO = { esperando: 412000750, programado: 412000751, borrador: 412000752, enviado: 412000753, cancelado: 412000754, error: 412000755 }
 
 // ─────────────────────────────────────────────── piezas
@@ -86,28 +95,51 @@ const it = c => `items('Cada_correo')?['${c}']`
 const campanaDe = c => `items('Cada_correo')?['loc_Campana']?['${c}']`
 const empresaDe = c => `items('Cada_correo')?['loc_CampanaEmpresa']?['${c}']`
 const volverAEsperar = { loc_estadocorreo: ESTADO.esperando, loc_programadopara: null }
+const CONFIG = `json(coalesce(${campanaDe('loc_config')},'{}'))`
+// la app apunta cuándo se volvió a poner en marcha: los frenos solo cuentan lo de después
+const REANUDADA = `coalesce(${CONFIG}?['reanudadaEl'],'2000-01-01T00:00:00Z')`
 
 const enviar = definicion(
   { Cada_10_minutos: { type: 'Recurrence', recurrence: { frequency: 'Minute', interval: 10, timeZone: 'Romance Standard Time' } } },
   {
-    // red de seguridad: nunca fuera de lunes a viernes de 8:00 a 19:00 (la app ya da horas dentro de las franjas)
+    // solo de lunes a jueves, de 8:30 a 12:30 y de 16:00 a 18:00 en Madrid, sin festivos (las franjas de la app);
+    // así lo que programa este flujo tras un «sí» también sale en horario de oficina
     En_horario: si(
       { and: [
-        { greaterOrEquals: [`@dayOfWeek(${MADRID})`, 1] }, { lessOrEquals: [`@dayOfWeek(${MADRID})`, 5] },
-        { greaterOrEquals: [`@int(formatDateTime(${MADRID},'HHmm'))`, 800] }, { less: [`@int(formatDateTime(${MADRID},'HHmm'))`, 1900] },
+        { greaterOrEquals: [`@dayOfWeek(${MADRID})`, 1] }, { lessOrEquals: [`@dayOfWeek(${MADRID})`, 4] },
+        { not: { contains: [`@createArray(${FESTIVOS.map(f => `'${f}'`).join(',')})`, `@formatDateTime(${MADRID},'yyyy-MM-dd')`] } },
+        { or: [
+          { and: [{ greaterOrEquals: [`@int(formatDateTime(${MADRID},'HHmm'))`, 830] }, { less: [`@int(formatDateTime(${MADRID},'HHmm'))`, 1230] }] },
+          { and: [{ greaterOrEquals: [`@int(formatDateTime(${MADRID},'HHmm'))`, 1600] }, { less: [`@int(formatDateTime(${MADRID},'HHmm'))`, 1800] }] },
+        ] },
       ] },
       cadena({
         Correos_debidos: listar('loc_campanacorreos', `loc_estadocorreo eq ${ESTADO.programado} and loc_programadopara le @{utcNow()}`, {
           $orderby: 'loc_programadopara asc', $top: 1,
-          $expand: 'loc_Campana($select=loc_enmarcha,loc_modo,loc_remitente),loc_CampanaEmpresa($select=loc_fase,loc_correo)',
+          $expand: 'loc_Campana($select=loc_enmarcha,loc_modo,loc_remitente,loc_config),loc_CampanaEmpresa($select=loc_fase,loc_correo,loc_propuestaurl)',
         }),
         Cada_correo: {
           type: 'Foreach', foreach: "@outputs('Correos_debidos')?['body/value']",
           actions: cadena({
-              Empresa_abierta: si({ or: [{ equals: [`@${empresaDe('loc_fase')}`, FASE.permiso] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.secuencia] }] },
+              Empresa_abierta: si({ or: [
+                  { and: [{ equals: [`@${it('loc_paso')}`, 0] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.propuesta] }, { not: { equals: [`@trim(coalesce(${empresaDe('loc_propuestaurl')},''))`, ''] } }] },
+                  { and: [{ greaterOrEquals: [`@${it('loc_paso')}`, 1] }, { or: [{ equals: [`@${empresaDe('loc_fase')}`, FASE.permiso] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.secuencia] }] }] },
+                ] },
                   {
                     Campana_en_marcha: si({ equals: [`@${campanaDe('loc_enmarcha')}`, true] },
                       cadena({
+                        // frenos: desde que se puso en marcha por última vez, 3 rebotes o bajas en 7 días, o 3 errores en un día
+                        Bajas_y_rebotes: listar('loc_campanaempresas', `_loc_campana_value eq @{${it('_loc_campana_value')}} and loc_fase eq ${FASE.noContactar} and loc_fecharespuesta ge @{addDays(utcNow(),-7)} and loc_fecharespuesta ge @{${REANUDADA}}`, { $select: 'loc_campanaempresaid', $top: 3 }),
+                        Errores_del_dia: listar('loc_campanacorreos', `_loc_campana_value eq @{${it('_loc_campana_value')}} and loc_estadocorreo eq ${ESTADO.error} and modifiedon ge @{addDays(utcNow(),-1)} and modifiedon ge @{${REANUDADA}}`, { $select: 'loc_campanacorreoid', $top: 3 }),
+                        Frenar: si({ or: [{ greaterOrEquals: ["@length(outputs('Bajas_y_rebotes')?['body/value'])", 3] }, { greaterOrEquals: ["@length(outputs('Errores_del_dia')?['body/value'])", 3] }] },
+                          cadena({
+                            Pausar_campana: actualizar('loc_campanas', `@${it('_loc_campana_value')}`, {
+                              loc_enmarcha: false,
+                              loc_config: `@{string(setProperty(${CONFIG}, 'pausa', concat('el ', formatDateTime(${MADRID},'dd/MM/yyyy HH:mm'), if(greaterOrEquals(length(outputs('Bajas_y_rebotes')?['body/value']),3), ', 3 rebotes o bajas en una semana', ', 3 errores de envío en un día'))))}`,
+                            }),
+                            Devolver_a_la_cola: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, volverAEsperar),
+                          }),
+                          cadena({
                         Anterior_salio: listar('loc_campanacorreos',
                           `_loc_campanaempresa_value eq @{${it('_loc_campanaempresa_value')}} and loc_paso eq @{sub(${it('loc_paso')},1)} and (loc_estadocorreo eq ${ESTADO.enviado} or loc_estadocorreo eq ${ESTADO.borrador}) and loc_enviadoel le @{addDays(utcNow(),mul(-1,coalesce(${it('loc_diastras')},0)))}`,
                           { $select: 'loc_campanacorreoid', $top: 1 }),
@@ -151,11 +183,17 @@ const enviar = definicion(
                               { Cancelar_por_el_anterior: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, { loc_estadocorreo: ESTADO.cancelado, loc_error: 'No salió el correo anterior de la secuencia.' }) },
                               { Esperar_al_anterior: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, { loc_programadopara: '@addDays(utcNow(),1)' }) }),
                           })),
+                          })),
                       }),
                       { Campana_parada: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, volverAEsperar) }),
                   },
-                  // respondió, no interesa o baja: este correo ya no sale
-                  { Cancelar: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, { loc_estadocorreo: ESTADO.cancelado }) }),
+                  {
+                    // pregunta de una empresa cuya propuesta aún no está publicada: espera; lo demás (respondió, no interesa, baja,
+                    // o una pregunta a quien ya dio permiso) ya no sale
+                    Aun_sin_propuesta: si({ and: [{ equals: [`@${it('loc_paso')}`, 0] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.propuesta] }] },
+                      { Esperar_la_propuesta: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, volverAEsperar) },
+                      { Cancelar: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, { loc_estadocorreo: ESTADO.cancelado }) }),
+                  }),
           }),
         },
       })),
@@ -169,33 +207,71 @@ const asunto = `toLower(coalesce(${t('subject')},''))`
 const remite = `toLower(coalesce(${t('from')},''))`
 const texto = `toLower(coalesce(${t('bodyPreview')},''))`
 
+// lo que escribió, sin el correo citado debajo
+const respuesta = `first(split(first(split(first(split(first(split(first(split(first(split(${texto},'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____'))`
+const NEGATIVAS = ['no nos interesa', 'no me interesa', 'no estamos interesad', 'no estoy interesad', 'no gracias', 'no, gracias', 'ahora no', 'no es el momento', 'no necesitamos', 'no queremos', 'no hace falta']
+const faseEmpresa = `${primero('loc_CampanaEmpresa')}?['loc_fase']`
+const configCampana = `json(coalesce(${primero('loc_Campana')}?['loc_config'],'{}'))`
+const hoyMadrid = "convertFromUtc(utcNow(),'Romance Standard Time')"
+const PIE_SI = `concat('Comunicación comercial de locodea. Te escribo porque nos contestaste el ', formatDateTime(${hoyMadrid},'%d'), ' de ', ${MESES}[sub(int(formatDateTime(${hoyMadrid},'MM')),1)], ' que querías verla. Usamos tu correo solo para esta conversación. Si prefieres que no te vuelva a escribir, contesta «baja» y no recibirás más correos. Privacidad: https://locodea.com/privacidad.html')`
+const conPieSi = cuerpo => `@{if(contains(coalesce(${cuerpo},''),'Comunicación comercial de locodea.'), ${cuerpo}, concat(trim(coalesce(${cuerpo},'')), ${NL}, ${NL}, coalesce(${configCampana}?['firma'], ${FIRMA}), ${NL}, ${NL}, '--', ${NL}, ${PIE_SI}))}`
+
 const respuestasDe = disparador => definicion(
   { Al_llegar_un_correo: { type: 'OpenApiConnectionNotification', splitOn: "@triggerOutputs()?['body/value']", inputs: { ...disparador, authentication: auth } } },
   {
     // por la conversación; si no, por quien escribe: alguien a quien ya le salió un correo de campaña
     Correo_de_campana: listar('loc_campanacorreos', `loc_conversacionid eq '@{replace(coalesce(${t('conversationId')},'-'),'''','''''')}' or (loc_para eq '@{replace(coalesce(${t('from')},'-'),'''','''''')}' and loc_estadocorreo eq ${ESTADO.enviado})`, {
-      $select: 'loc_campanacorreoid,_loc_campanaempresa_value', $top: 1, $orderby: 'loc_enviadoel desc', $expand: 'loc_CampanaEmpresa($select=loc_fase)',
+      $select: 'loc_campanacorreoid,loc_paso,_loc_campanaempresa_value', $top: 1, $orderby: 'loc_enviadoel desc',
+      $expand: 'loc_CampanaEmpresa($select=loc_fase),loc_Campana($select=loc_config)',
     }),
     Es_de_campana: si({ greater: ["@length(outputs('Correo_de_campana')?['body/value'])", 0] },
       cadena({
         Tipo: compose({
           automatica: `@or(contains(${asunto},'respuesta automática'),contains(${asunto},'automatic reply'),contains(${asunto},'fuera de la oficina'),contains(${asunto},'out of office'),startsWith(${asunto},'autoreply'))`,
           rebote: `@or(contains(${remite},'mailer-daemon'),contains(${remite},'postmaster'),startsWith(${asunto},'undeliverable'),startsWith(${asunto},'no se puede entregar'),startsWith(${asunto},'no entregado'))`,
-          baja: `@or(startsWith(trim(${texto}),'baja'),contains(${texto},' baja'),contains(${texto},'darme de baja'),contains(${texto},'no me escrib'))`,
+          baja: `@or(startsWith(trim(${respuesta}),'baja'),contains(${respuesta},' baja'),contains(${respuesta},'darme de baja'),contains(${respuesta},'no me escrib'),contains(${respuesta},'no nos escrib'))`,
+          negativa: `@or(${NEGATIVAS.map(n => `contains(${respuesta},'${n}')`).join(',')})`,
         }),
         No_es_automatica: si({ equals: ["@outputs('Tipo')?['automatica']", false] },
           cadena({
-            Apuntar_respuesta: actualizar('loc_campanaempresas', `@${primero('_loc_campanaempresa_value')}`, {
-              // en reunión o ya cliente no se le baja de fase; si pide la baja o rebota, sí
-              loc_fase: `@if(or(outputs('Tipo')?['rebote'],outputs('Tipo')?['baja']),${FASE.noContactar},if(or(equals(${primero('loc_CampanaEmpresa')}?['loc_fase'],${FASE.reunion}),equals(${primero('loc_CampanaEmpresa')}?['loc_fase'],${FASE.cliente})),${primero('loc_CampanaEmpresa')}?['loc_fase'],${FASE.respondio}))`,
-              loc_fecharespuesta: '@utcNow()',
-              loc_respuesta: `@{take(concat(if(outputs('Tipo')?['rebote'],'[Rebote] ',if(outputs('Tipo')?['baja'],'[Baja] ','')),coalesce(${t('bodyPreview')},'')),3900)}`,
-            }),
-            Pendientes: listar('loc_campanacorreos', `_loc_campanaempresa_value eq @{${primero('_loc_campanaempresa_value')}} and (loc_estadocorreo eq ${ESTADO.esperando} or loc_estadocorreo eq ${ESTADO.programado})`, { $select: 'loc_campanacorreoid' }),
-            Cancelar_pendientes: {
-              type: 'Foreach', foreach: "@outputs('Pendientes')?['body/value']",
-              actions: { Cancelar: actualizar('loc_campanacorreos', "@items('Cancelar_pendientes')?['loc_campanacorreoid']", { loc_estadocorreo: ESTADO.cancelado }) },
-            },
+            // contestan a la pregunta y no es un no, una baja ni un rebote: eso es el permiso
+            Si_a_la_pregunta: si({ and: [
+                { equals: [`@${primero('loc_paso')}`, 0] }, { equals: [`@${faseEmpresa}`, FASE.propuesta] },
+                { equals: ["@outputs('Tipo')?['rebote']", false] }, { equals: ["@outputs('Tipo')?['baja']", false] }, { equals: ["@outputs('Tipo')?['negativa']", false] },
+              ] },
+              cadena({
+                Apuntar_permiso: actualizar('loc_campanaempresas', `@${primero('_loc_campanaempresa_value')}`, {
+                  loc_fase: FASE.permiso,
+                  loc_permisocanal: CANAL_NOS_ESCRIBIO,
+                  loc_permisofecha: `@{formatDateTime(${hoyMadrid},'yyyy-MM-dd')}`,
+                  loc_permisonota: `@{take(concat('Contestó a la pregunta: «', trim(coalesce(${t('bodyPreview')},'')), '»'),3900)}`,
+                  loc_fecharespuesta: '@utcNow()',
+                  loc_respuesta: `@{take(coalesce(${t('bodyPreview')},''),3900)}`,
+                }),
+                Secuencia: listar('loc_campanacorreos', `_loc_campanaempresa_value eq @{${primero('_loc_campanaempresa_value')}} and loc_paso ge 1 and loc_estadocorreo eq ${ESTADO.esperando}`, { $select: 'loc_campanacorreoid,loc_cuerpo,loc_paso' }),
+                // todos «ya»: el de envío respeta las franjas, uno cada 10 minutos y los días entre uno y otro
+                Programar_secuencia: {
+                  type: 'Foreach', foreach: "@outputs('Secuencia')?['body/value']",
+                  actions: { Programar: actualizar('loc_campanacorreos', "@items('Programar_secuencia')?['loc_campanacorreoid']", {
+                    loc_estadocorreo: ESTADO.programado,
+                    loc_programadopara: '@utcNow()',
+                    loc_cuerpo: conPieSi("items('Programar_secuencia')?['loc_cuerpo']"),
+                  }) },
+                },
+              }),
+              cadena({
+                Apuntar_respuesta: actualizar('loc_campanaempresas', `@${primero('_loc_campanaempresa_value')}`, {
+                  // en reunión o ya cliente no se le baja de fase; si pide la baja o rebota, sí
+                  loc_fase: `@if(or(outputs('Tipo')?['rebote'],outputs('Tipo')?['baja']),${FASE.noContactar},if(or(equals(${faseEmpresa},${FASE.reunion}),equals(${faseEmpresa},${FASE.cliente})),${faseEmpresa},if(outputs('Tipo')?['negativa'],${FASE.noInteresa},${FASE.respondio})))`,
+                  loc_fecharespuesta: '@utcNow()',
+                  loc_respuesta: `@{take(concat(if(outputs('Tipo')?['rebote'],'[Rebote] ',if(outputs('Tipo')?['baja'],'[Baja] ',if(outputs('Tipo')?['negativa'],'[No] ',''))),coalesce(${t('bodyPreview')},'')),3900)}`,
+                }),
+                Pendientes: listar('loc_campanacorreos', `_loc_campanaempresa_value eq @{${primero('_loc_campanaempresa_value')}} and (loc_estadocorreo eq ${ESTADO.esperando} or loc_estadocorreo eq ${ESTADO.programado})`, { $select: 'loc_campanacorreoid' }),
+                Cancelar_pendientes: {
+                  type: 'Foreach', foreach: "@outputs('Pendientes')?['body/value']",
+                  actions: { Cancelar: actualizar('loc_campanacorreos', "@items('Cancelar_pendientes')?['loc_campanacorreoid']", { loc_estadocorreo: ESTADO.cancelado }) },
+                },
+              })),
           })),
       })),
   },

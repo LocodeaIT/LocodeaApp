@@ -44,10 +44,10 @@
         "parameters": {
           "entityName": "loc_campanacorreos",
           "$filter": "loc_conversacionid eq '@{replace(coalesce(triggerOutputs()?['body/conversationId'],'-'),'''','''''')}' or (loc_para eq '@{replace(coalesce(triggerOutputs()?['body/from'],'-'),'''','''''')}' and loc_estadocorreo eq 412000753)",
-          "$select": "loc_campanacorreoid,_loc_campanaempresa_value",
+          "$select": "loc_campanacorreoid,loc_paso,_loc_campanaempresa_value",
           "$top": 1,
           "$orderby": "loc_enviadoel desc",
-          "$expand": "loc_CampanaEmpresa($select=loc_fase)"
+          "$expand": "loc_CampanaEmpresa($select=loc_fase),loc_Campana($select=loc_config)"
         },
         "authentication": "@parameters('$authentication')"
       }
@@ -66,7 +66,8 @@
           "inputs": {
             "automatica": "@or(contains(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'respuesta automática'),contains(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'automatic reply'),contains(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'fuera de la oficina'),contains(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'out of office'),startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'autoreply'))",
             "rebote": "@or(contains(toLower(coalesce(triggerOutputs()?['body/from'],'')),'mailer-daemon'),contains(toLower(coalesce(triggerOutputs()?['body/from'],'')),'postmaster'),startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'undeliverable'),startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'no se puede entregar'),startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'no entregado'))",
-            "baja": "@or(startsWith(trim(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],''))),'baja'),contains(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),' baja'),contains(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'darme de baja'),contains(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'no me escrib'))"
+            "baja": "@or(startsWith(trim(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____'))),'baja'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),' baja'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'darme de baja'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no me escrib'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no nos escrib'))",
+            "negativa": "@or(contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no nos interesa'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no me interesa'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no estamos interesad'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no estoy interesad'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no gracias'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no, gracias'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'ahora no'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no es el momento'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no necesitamos'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no queremos'),contains(first(split(first(split(first(split(first(split(first(split(first(split(toLower(coalesce(triggerOutputs()?['body/bodyPreview'],'')),'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____')),'no hace falta'))"
           },
           "runAfter": {}
         },
@@ -79,51 +80,44 @@
             ]
           },
           "actions": {
-            "Apuntar_respuesta": {
-              "type": "OpenApiConnection",
-              "runAfter": {},
-              "inputs": {
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "UpdateRecord"
-                },
-                "parameters": {
-                  "entityName": "loc_campanaempresas",
-                  "recordId": "@first(outputs('Correo_de_campana')?['body/value'])?['_loc_campanaempresa_value']",
-                  "item/loc_fase": "@if(or(outputs('Tipo')?['rebote'],outputs('Tipo')?['baja']),412000739,if(or(equals(first(outputs('Correo_de_campana')?['body/value'])?['loc_CampanaEmpresa']?['loc_fase'],412000736),equals(first(outputs('Correo_de_campana')?['body/value'])?['loc_CampanaEmpresa']?['loc_fase'],412000737)),first(outputs('Correo_de_campana')?['body/value'])?['loc_CampanaEmpresa']?['loc_fase'],412000735))",
-                  "item/loc_fecharespuesta": "@utcNow()",
-                  "item/loc_respuesta": "@{take(concat(if(outputs('Tipo')?['rebote'],'[Rebote] ',if(outputs('Tipo')?['baja'],'[Baja] ','')),coalesce(triggerOutputs()?['body/bodyPreview'],'')),3900)}"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Pendientes": {
-              "type": "OpenApiConnection",
-              "runAfter": {
-                "Apuntar_respuesta": [
-                  "Succeeded"
+            "Si_a_la_pregunta": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@first(outputs('Correo_de_campana')?['body/value'])?['loc_paso']",
+                      0
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@first(outputs('Correo_de_campana')?['body/value'])?['loc_CampanaEmpresa']?['loc_fase']",
+                      412000732
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Tipo')?['rebote']",
+                      false
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Tipo')?['baja']",
+                      false
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@outputs('Tipo')?['negativa']",
+                      false
+                    ]
+                  }
                 ]
               },
-              "inputs": {
-                "host": {
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "ListRecords"
-                },
-                "parameters": {
-                  "entityName": "loc_campanacorreos",
-                  "$filter": "_loc_campanaempresa_value eq @{first(outputs('Correo_de_campana')?['body/value'])?['_loc_campanaempresa_value']} and (loc_estadocorreo eq 412000750 or loc_estadocorreo eq 412000751)",
-                  "$select": "loc_campanacorreoid"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Cancelar_pendientes": {
-              "type": "Foreach",
-              "foreach": "@outputs('Pendientes')?['body/value']",
               "actions": {
-                "Cancelar": {
+                "Apuntar_permiso": {
                   "type": "OpenApiConnection",
                   "runAfter": {},
                   "inputs": {
@@ -133,19 +127,143 @@
                       "operationId": "UpdateRecord"
                     },
                     "parameters": {
-                      "entityName": "loc_campanacorreos",
-                      "recordId": "@items('Cancelar_pendientes')?['loc_campanacorreoid']",
-                      "item/loc_estadocorreo": 412000754
+                      "entityName": "loc_campanaempresas",
+                      "recordId": "@first(outputs('Correo_de_campana')?['body/value'])?['_loc_campanaempresa_value']",
+                      "item/loc_fase": 412000733,
+                      "item/loc_permisocanal": 412000743,
+                      "item/loc_permisofecha": "@{formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'yyyy-MM-dd')}",
+                      "item/loc_permisonota": "@{take(concat('Contestó a la pregunta: «', trim(coalesce(triggerOutputs()?['body/bodyPreview'],'')), '»'),3900)}",
+                      "item/loc_fecharespuesta": "@utcNow()",
+                      "item/loc_respuesta": "@{take(coalesce(triggerOutputs()?['body/bodyPreview'],''),3900)}"
                     },
                     "authentication": "@parameters('$authentication')"
                   }
+                },
+                "Secuencia": {
+                  "type": "OpenApiConnection",
+                  "runAfter": {
+                    "Apuntar_permiso": [
+                      "Succeeded"
+                    ]
+                  },
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords"
+                    },
+                    "parameters": {
+                      "entityName": "loc_campanacorreos",
+                      "$filter": "_loc_campanaempresa_value eq @{first(outputs('Correo_de_campana')?['body/value'])?['_loc_campanaempresa_value']} and loc_paso ge 1 and loc_estadocorreo eq 412000750",
+                      "$select": "loc_campanacorreoid,loc_cuerpo,loc_paso"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Programar_secuencia": {
+                  "type": "Foreach",
+                  "foreach": "@outputs('Secuencia')?['body/value']",
+                  "actions": {
+                    "Programar": {
+                      "type": "OpenApiConnection",
+                      "runAfter": {},
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateRecord"
+                        },
+                        "parameters": {
+                          "entityName": "loc_campanacorreos",
+                          "recordId": "@items('Programar_secuencia')?['loc_campanacorreoid']",
+                          "item/loc_estadocorreo": 412000751,
+                          "item/loc_programadopara": "@utcNow()",
+                          "item/loc_cuerpo": "@{if(contains(coalesce(items('Programar_secuencia')?['loc_cuerpo'],''),'Comunicación comercial de locodea.'), items('Programar_secuencia')?['loc_cuerpo'], concat(trim(coalesce(items('Programar_secuencia')?['loc_cuerpo'],'')), decodeUriComponent('%0A'), decodeUriComponent('%0A'), coalesce(json(coalesce(first(outputs('Correo_de_campana')?['body/value'])?['loc_Campana']?['loc_config'],'{}'))?['firma'], concat('Jesús Alonso',decodeUriComponent('%0A'),'locodea. · consultora de Power Platform para pymes')), decodeUriComponent('%0A'), decodeUriComponent('%0A'), '--', decodeUriComponent('%0A'), concat('Comunicación comercial de locodea. Te escribo porque nos contestaste el ', formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'%d'), ' de ', createArray('enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre')[sub(int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'MM')),1)], ' que querías verla. Usamos tu correo solo para esta conversación. Si prefieres que no te vuelva a escribir, contesta «baja» y no recibirás más correos. Privacidad: https://locodea.com/privacidad.html')))}"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Secuencia": [
+                      "Succeeded"
+                    ]
+                  }
                 }
               },
-              "runAfter": {
-                "Pendientes": [
-                  "Succeeded"
-                ]
-              }
+              "else": {
+                "actions": {
+                  "Apuntar_respuesta": {
+                    "type": "OpenApiConnection",
+                    "runAfter": {},
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateRecord"
+                      },
+                      "parameters": {
+                        "entityName": "loc_campanaempresas",
+                        "recordId": "@first(outputs('Correo_de_campana')?['body/value'])?['_loc_campanaempresa_value']",
+                        "item/loc_fase": "@if(or(outputs('Tipo')?['rebote'],outputs('Tipo')?['baja']),412000739,if(or(equals(first(outputs('Correo_de_campana')?['body/value'])?['loc_CampanaEmpresa']?['loc_fase'],412000736),equals(first(outputs('Correo_de_campana')?['body/value'])?['loc_CampanaEmpresa']?['loc_fase'],412000737)),first(outputs('Correo_de_campana')?['body/value'])?['loc_CampanaEmpresa']?['loc_fase'],if(outputs('Tipo')?['negativa'],412000738,412000735)))",
+                        "item/loc_fecharespuesta": "@utcNow()",
+                        "item/loc_respuesta": "@{take(concat(if(outputs('Tipo')?['rebote'],'[Rebote] ',if(outputs('Tipo')?['baja'],'[Baja] ',if(outputs('Tipo')?['negativa'],'[No] ',''))),coalesce(triggerOutputs()?['body/bodyPreview'],'')),3900)}"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Pendientes": {
+                    "type": "OpenApiConnection",
+                    "runAfter": {
+                      "Apuntar_respuesta": [
+                        "Succeeded"
+                      ]
+                    },
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "ListRecords"
+                      },
+                      "parameters": {
+                        "entityName": "loc_campanacorreos",
+                        "$filter": "_loc_campanaempresa_value eq @{first(outputs('Correo_de_campana')?['body/value'])?['_loc_campanaempresa_value']} and (loc_estadocorreo eq 412000750 or loc_estadocorreo eq 412000751)",
+                        "$select": "loc_campanacorreoid"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  },
+                  "Cancelar_pendientes": {
+                    "type": "Foreach",
+                    "foreach": "@outputs('Pendientes')?['body/value']",
+                    "actions": {
+                      "Cancelar": {
+                        "type": "OpenApiConnection",
+                        "runAfter": {},
+                        "inputs": {
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateRecord"
+                          },
+                          "parameters": {
+                            "entityName": "loc_campanacorreos",
+                            "recordId": "@items('Cancelar_pendientes')?['loc_campanacorreoid']",
+                            "item/loc_estadocorreo": 412000754
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Pendientes": [
+                        "Succeeded"
+                      ]
+                    }
+                  }
+                }
+              },
+              "runAfter": {}
             }
           },
           "else": {

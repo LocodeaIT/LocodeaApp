@@ -1,8 +1,9 @@
 /**
  * Estado de Marketing. Se carga la primera vez que se entra en la pantalla.
  *
- * El «play» de una campaña la pone en marcha y da hora a los correos de las
- * empresas con permiso (calendario.ts). Al registrar un permiso con la campaña
+ * El «play» de una campaña la pone en marcha y da hora a la pregunta (correo 0)
+ * de las empresas con la propuesta publicada y a la secuencia de las que tienen
+ * permiso (calendario.ts). Al registrar un permiso con la campaña
  * en marcha, sus correos se programan en ese momento. La pausa devuelve a
  * «esperando» lo que aún no ha salido. Power Automate envía lo programado y
  * escribe lo que pasa (enviado, respuesta, baja); al recargar se ve.
@@ -13,7 +14,7 @@ import { nuevoId } from '../data/repo'
 import { ahoraIso } from '../domain/fechas'
 import type { MarketingRepositorio } from './repo'
 import type { Campana, CanalPermiso, CorreoCampana, EmpresaCampana, Fase } from './types'
-import { CANAL_EN_FRASE, FASES_CERRADAS, PIE_LEGAL, campanaVacia, empresaVacia } from './types'
+import { CANAL_EN_FRASE, FASES_CERRADAS, PIE_LEGAL, PIE_PREGUNTA, campanaVacia, empresaVacia } from './types'
 import { planificar, textoPermiso } from './calendario'
 import './marketing.css'
 
@@ -38,12 +39,18 @@ export interface MarketingCtx {
   /** Respuesta apuntada a mano (Power Automate la apunta sola si contesta al correo). */
   marcarRespuesta: (id: string, texto: string, fase: Fase) => Promise<void>
   guardarCorreo: (c: CorreoCampana) => Promise<void>
-  /** Crea los tres correos vacíos de la secuencia. */
+  /** Crea los cuatro correos vacíos: la pregunta y la secuencia. */
   crearSecuencia: (empresaId: string) => Promise<void>
   borrarEmpresa: (id: string) => Promise<void>
 }
 
 const Contexto = createContext<MarketingCtx | null>(null)
+
+/** Cuerpo final de la pregunta: el texto, la firma y quién escribe con cómo no recibir más. */
+export function conPiePregunta(cuerpo: string, firma = ''): string {
+  if (cuerpo.includes('contestad «baja»')) return cuerpo
+  return `${cuerpo.trimEnd()}${firma.trim() ? `\n\n${firma.trim()}` : ''}\n\n--\n${PIE_PREGUNTA}`
+}
 
 /** Cuerpo final del correo: el texto más el pie legal con el permiso, una sola vez. */
 export function conPie(cuerpo: string, e: EmpresaCampana, firma = ''): string {
@@ -110,16 +117,18 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
   const programar = useCallback(async (campanaId: string): Promise<number> => {
     const campana = ref.current.campanas.find(c => c.id === campanaId)
     if (!campana?.enMarcha) return 0
-    const { horas, sinHueco } = planificar(campana, ref.current.empresas, ref.current.correos, new Date())
+    const { horas, sinHueco, cancelar } = planificar(campana, ref.current.empresas, ref.current.correos, new Date())
     const cambios = new Map<string, Partial<CorreoCampana>>()
     const empresaDe = new Map(ref.current.empresas.map(e => [e.id, e]))
     for (const [id, hora] of horas) {
       const c = ref.current.correos.find(x => x.id === id)!
       const e = empresaDe.get(c.empresaId)!
-      cambios.set(id, { estado: 'programado', programadoPara: hora, cuerpo: conPie(c.cuerpo, e, campana.reglas.firma), para: c.para || e.correo, nombrePara: c.nombrePara || e.contacto })
+      const cuerpo = c.paso === 0 ? conPiePregunta(c.cuerpo, campana.reglas.firma) : conPie(c.cuerpo, e, campana.reglas.firma)
+      cambios.set(id, { estado: 'programado', programadoPara: hora, cuerpo, para: c.para || e.correo, nombrePara: c.nombrePara || e.contacto })
     }
+    for (const id of cancelar) cambios.set(id, { estado: 'cancelado', error: 'Dio permiso por otro canal: no hace falta preguntar.' })
     fijarCorreos(cambios)
-    const conSecuencia = new Set([...horas.keys()].map(id => ref.current.correos.find(c => c.id === id)!.empresaId))
+    const conSecuencia = new Set([...horas.keys()].map(id => ref.current.correos.find(c => c.id === id)!).filter(c => c.paso >= 1).map(c => c.empresaId))
     for (const id of conSecuencia) if (empresaDe.get(id)?.fase === 'permiso') fijarEmpresa(id, { fase: 'secuencia' })
     await intentar(async () => {
       for (const [id, c] of cambios) await repo.actualizarCorreo(id, c)
@@ -150,7 +159,7 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
   const arrancar = useCallback(async (campanaId: string) => {
     const c = ref.current.campanas.find(x => x.id === campanaId)
     if (!c) return 0
-    const enMarcha = { ...c, enMarcha: true, reglas: { ...c.reglas, inicio: c.reglas.inicio ?? ahoraIso().slice(0, 10) } }
+    const enMarcha = { ...c, enMarcha: true, reglas: { ...c.reglas, inicio: c.reglas.inicio ?? ahoraIso().slice(0, 10), pausa: undefined, reanudadaEl: new Date().toISOString() } }
     fijarCampana(enMarcha)
     await intentar(() => repo.guardarCampana(enMarcha), 'poner en marcha la campaña')
     return programar(campanaId)
@@ -237,9 +246,9 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
     const e = ref.current.empresas.find(x => x.id === empresaId)
     if (!e) return
     const ya = new Set(ref.current.correos.filter(c => c.empresaId === empresaId).map(c => c.paso))
-    const nuevos: CorreoCampana[] = [1, 2, 3].filter(p => !ya.has(p)).map(paso => ({
-      id: nuevoId(), empresaId, campanaId: e.campanaId, paso, diasTras: paso === 1 ? 0 : paso === 2 ? 3 : 5,
-      asunto: paso === 1 ? '' : 'RE: ', cuerpo: '', para: e.correo, nombrePara: e.contacto, estado: 'esperando',
+    const nuevos: CorreoCampana[] = [0, 1, 2, 3].filter(p => !ya.has(p)).map(paso => ({
+      id: nuevoId(), empresaId, campanaId: e.campanaId, paso, diasTras: paso <= 1 ? 0 : paso === 2 ? 3 : 5,
+      asunto: paso <= 1 ? '' : 'RE: ', cuerpo: '', para: e.correo, nombrePara: e.contacto, estado: 'esperando',
       programadoPara: null, enviadoEl: null, conversacionId: '', error: '',
     }))
     const l = [...ref.current.correos, ...nuevos]

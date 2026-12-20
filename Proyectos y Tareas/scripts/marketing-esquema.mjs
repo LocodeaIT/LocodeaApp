@@ -9,7 +9,7 @@
  *     investigación, el desarrollo gratuito propuesto, el permiso (canal,
  *     fecha y nota: sin permiso no se programa ningún correo) y la respuesta.
  * Y crea una tabla nueva:
- *   - loc_campanacorreo: cada correo de la secuencia (paso 1 a 3), con su
+ *   - loc_campanacorreo: cada correo de la secuencia (paso 0, la pregunta, y 1 a 3), con su
  *     estado, la hora programada y los identificadores de Outlook que usa
  *     Power Automate para enlazar las respuestas.
  *
@@ -164,10 +164,10 @@ const TABLAS = [
     ],
   },
   {
-    esquema: 'loc_CampanaCorreo', nombre: 'Correo de campaña', plural: 'Correos de campaña', descripcion: 'Cada correo de la secuencia de una empresa de campaña (paso 1 a 3). Lo envía Power Automate.',
+    esquema: 'loc_CampanaCorreo', nombre: 'Correo de campaña', plural: 'Correos de campaña', descripcion: 'Cada correo de la secuencia de una empresa de campaña (paso 0, la pregunta, y 1 a 3). Lo envía Power Automate.',
     primaria: texto('loc_Asunto', 'Asunto', 300, true),
     columnas: [
-      entero('loc_Paso', 'Paso (1-3)', 1, 3), entero('loc_DiasTras', 'Días hábiles tras el anterior', 0, 60),
+      entero('loc_Paso', 'Paso (0 = la pregunta, 1-3 = la propuesta y seguimientos)', 0, 3), entero('loc_DiasTras', 'Días hábiles tras el anterior', 0, 60),
       memo('loc_Cuerpo', 'Cuerpo', 20000), texto('loc_Para', 'Para', 200), texto('loc_NombrePara', 'Nombre del destinatario', 200),
       opciones('loc_EstadoCorreo', 'Estado', O.estadoCorreo), momento('loc_ProgramadoPara', 'Programado para'),
       momento('loc_EnviadoEl', 'Enviado el'), texto('loc_MensajeId', 'Id del mensaje (Outlook)', 400),

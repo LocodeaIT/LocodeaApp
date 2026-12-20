@@ -1,13 +1,18 @@
 /**
- * Marketing: campañas de captación con permiso previo.
+ * Marketing: campañas de captación.
  *
  * Una campaña reúne empresas cargadas a mano (la búsqueda de clientes se hace
  * aparte). Para cada empresa, la skill `propuestas-locodea` deja hecha la
- * investigación, un desarrollo gratuito a su medida y la secuencia de tres
- * correos. Ningún correo sale sin permiso registrado (canal, fecha y lo que
- * dijo): lo exige la LSSI (art. 21) también entre empresas. Con el permiso y la
- * campaña en marcha («play»), la app programa la secuencia y Power Automate la
- * envía, lee las respuestas y para la secuencia de quien contesta.
+ * investigación, un desarrollo gratuito a su medida (publicado) y cuatro
+ * correos: la pregunta (paso 0) y la secuencia de la propuesta (pasos 1 a 3).
+ *
+ * Con la campaña en marcha («play»), la pregunta sale sola, por tandas, a las
+ * empresas con la propuesta publicada (decisión de Jesús del 20/12/2026,
+ * sabiendo el riesgo de la LSSI art. 21: ver los frenos en REGLAS_DEFECTO).
+ * Si contestan con interés, Power Automate apunta el permiso y manda la
+ * propuesta y dos seguimientos; si dicen que no o «baja», se para. A quien dio
+ * permiso por otro canal (LinkedIn, llamada, visita) no se le pregunta: recibe
+ * directamente la secuencia.
  *
  * Tablas: loc_campana, loc_campanaempresa y loc_campanacorreo
  * (scripts/marketing-esquema.mjs).
@@ -42,6 +47,12 @@ export interface ReglasEnvio {
   inicio: string | null
   /** Firma que se añade al final de cada correo, antes del pie legal. */
   firma: string
+  /** Máximo de preguntas (correo 0) que manda la campaña en total. */
+  topePreguntas: number
+  /** Si Power Automate la paró solo (rebotes, bajas o errores): por qué y cuándo. */
+  pausa?: string
+  /** Última vez que se puso en marcha (ISO): los frenos de Power Automate solo cuentan lo de después. */
+  reanudadaEl?: string
 }
 
 export interface Campana {
@@ -92,6 +103,7 @@ export interface CorreoCampana {
   id: string
   empresaId: string
   campanaId: string | null
+  /** 0 = la pregunta (sale sin permiso); 1 = la propuesta; 2 y 3 = seguimientos. */
   paso: number
   /** Días hábiles tras el correo anterior (0 en el primero). */
   diasTras: number
@@ -118,8 +130,8 @@ export const ETIQUETA_FASE: Record<Fase, string> = {
 export const AYUDA_FASE: Record<Fase, string> = {
   cargada: 'Recién cargada: falta investigarla.',
   investigada: 'Investigada: falta elegir y preparar el desarrollo gratuito.',
-  propuesta: 'Todo preparado. Toca pedir permiso por LinkedIn, llamada o visita.',
-  permiso: 'Ha dicho que sí: sus correos entran en la cola en cuanto la campaña está en marcha.',
+  propuesta: 'Todo preparado. Con la campaña en marcha le sale sola la pregunta; si quieres, pide tú el permiso por LinkedIn, llamada o visita.',
+  permiso: 'Ha dicho que sí (a la pregunta o por otro canal): le sale la propuesta y sus seguimientos.',
   secuencia: 'Recibiendo la secuencia de correos.',
   respondio: 'Ha contestado: la secuencia se ha parado. Sigue tú a mano.',
   reunion: 'Hay reunión.',
@@ -141,7 +153,7 @@ export const CANAL_EN_FRASE: Record<CanalPermiso, string> = {
 }
 
 export const ETIQUETA_ESTADO_CORREO: Record<EstadoCorreo, string> = {
-  esperando: 'Esperando permiso', programado: 'Programado', borrador: 'Borrador creado', enviado: 'Enviado', cancelado: 'Cancelado', error: 'Error',
+  esperando: 'En espera', programado: 'Programado', borrador: 'Borrador creado', enviado: 'Enviado', cancelado: 'Cancelado', error: 'Error',
 }
 
 /** Catálogo de desarrollos gratuitos (ver la skill propuestas-locodea). */
@@ -158,9 +170,20 @@ export const CATALOGO: { codigo: string; nombre: string; para: string }[] = [
 
 export const nombreTipo = (codigo: string): string => CATALOGO.find(c => c.codigo === codigo)?.nombre ?? (codigo || 'Sin elegir')
 
+/** Nombre de cada paso de la secuencia. */
+export const nombrePaso = (paso: number): string => (paso === 0 ? 'La pregunta' : paso === 1 ? 'Correo 1 · la propuesta' : `Correo ${paso} · seguimiento`)
+
+/**
+ * Frenos para que Microsoft no frene la cuenta: tandas pequeñas que crecen
+ * despacio (5 al día la primera semana, luego 8, 12, 15 y 20 como mucho), de
+ * lunes a jueves en horario de oficina, de 8 a 15 minutos entre correos y uno
+ * cada 10 minutos como mucho (Power Automate), un primer correo al día por
+ * dominio y un tope de 50 preguntas por campaña. Power Automate pausa la
+ * campaña solo si en 7 días hay 3 rebotes o bajas, o 3 errores en un día.
+ */
 export const REGLAS_DEFECTO: ReglasEnvio = {
-  porDia: 25,
-  rampa: [5, 10, 20, 25],
+  porDia: 20,
+  rampa: [5, 8, 12, 15, 20],
   esperaMin: 8,
   esperaMax: 15,
   dias: [1, 2, 3, 4],
@@ -171,7 +194,11 @@ export const REGLAS_DEFECTO: ReglasEnvio = {
   ],
   inicio: null,
   firma: 'Jesús Alonso\nlocodea. · consultora de Power Platform para pymes',
+  topePreguntas: 50,
 }
+
+/** Pie de la pregunta (correo 0): quién escribe y cómo no recibir más. */
+export const PIE_PREGUNTA = 'locodea. · Madrid · locodea.com. Es el único correo que os mando si no contestáis. Si no queréis saber nada, contestad «baja» y no os volveremos a escribir. Privacidad: https://locodea.com/privacidad.html'
 
 export const PIE_LEGAL = 'Comunicación comercial de locodea. Te escribo porque {permiso}. Usamos tu correo solo para esta conversación. Si prefieres que no te vuelva a escribir, contesta «baja» y no recibirás más correos. Privacidad: https://locodea.com/privacidad.html'
 

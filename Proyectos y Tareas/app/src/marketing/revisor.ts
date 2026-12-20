@@ -36,15 +36,20 @@ function frases(t: string): string[] {
 
 function sinFirmaNiPie(cuerpo: string): string {
   // Lo que cuenta es el mensaje: corta en la despedida o en el pie legal.
-  const corte = cuerpo.search(/\n\s*(un saludo|saludos|gracias|un abrazo)[,.]?\s*(\n|$)|\n-- ?\n|te escribo porque|si prefieres que no/i);
+  const corte = cuerpo.search(/\n\s*(un saludo|saludos|gracias|un abrazo)[,.]?\s*(\n|$)|\n-- ?\n|\n\s*jesús alonso\s*(\n|$)|te escribo porque|si prefieres que no/i);
   return corte > 0 ? cuerpo.slice(0, corte) : cuerpo;
 }
 
-/** `paso` empieza en 1 (el primer correo). `conPermiso`: la empresa ya ha dicho que sí. */
+/**
+ * `paso`: 0 = la pregunta (primer contacto, sin permiso), 1 = la propuesta (ya
+ * dijeron que sí), 2 y 3 = seguimientos. `conPermiso` se mantiene por
+ * compatibilidad: la propuesta y los seguimientos solo salen con permiso.
+ */
 export function revisar({ asunto = '', cuerpo = '', paso = 1, empresa = '', conPermiso = false, pie = '' }: { asunto?: string; cuerpo?: string; paso?: number; empresa?: string; conPermiso?: boolean; pie?: string }): Revision {
   const errores: string[] = [];
   const avisos: string[] = [];
-  const esPrimero = paso === 1;
+  const esPregunta = paso === 0;
+  const esPrimero = paso <= 1;
   const r = esPrimero ? REGLAS.primero : REGLAS.seguimiento;
   const nucleo = sinFirmaNiPie(cuerpo);
   const texto = (asunto + '\n' + cuerpo).toLowerCase();
@@ -83,8 +88,9 @@ export function revisar({ asunto = '', cuerpo = '', paso = 1, empresa = '', conP
   if (/\b(llamada de \d+|\d+ minutos|agenda|calendly|reservar? (una )?(reuni[oó]n|cita))\b/i.test(nucleo) && esPrimero) avisos.push('Pedir reunión o agenda en el primer correo rinde menos que preguntar por el interés («¿Te lo enseño?»).');
 
   // Enlaces y adjuntos
-  const enlacesMax = conPermiso || !esPrimero ? 1 : 0;
-  if (enlaces.length > enlacesMax) (enlaces.length > 1 ? errores : avisos).push(`${enlaces.length} enlace(s): en el primer contacto, ninguno; cuando ya te han dado permiso, como mucho uno.`);
+  const enlacesMax = esPregunta ? 0 : conPermiso || paso >= 1 ? 1 : 0;
+  if (enlaces.length > enlacesMax) (enlaces.length > 1 || esPregunta ? errores : avisos).push(esPregunta ? 'La pregunta va sin enlaces: un enlace en el primer correo lo manda a correo no deseado. La propuesta sale cuando contestan.' : `${enlaces.length} enlace(s): cuando ya te han dado permiso, como mucho uno.`);
+  if (esPregunta && /\{\{\w+\}\}/.test(asunto + cuerpo)) errores.push('La pregunta no lleva {{propuesta}} ni {{maqueta}}: los enlaces van en el correo 1.');
   if (/adjunt/i.test(nucleo) && esPrimero) avisos.push('Habla de un adjunto: en el primer correo no se adjunta nada (lo filtran y pesa en la entrada).');
 
   // Precios (regla de locodea.)

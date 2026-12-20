@@ -16,7 +16,7 @@ import { Campo, Modal, Segmentado, Vacio, confirmar } from '../../ui/basicos'
 import { hoy } from '../../domain/fechas'
 import { useMarketing } from '../store'
 import type { CanalPermiso, EmpresaCampana, Fase, ModoSalida } from '../types'
-import { ETIQUETA_CANAL, ETIQUETA_FASE, FASES, nombreTipo } from '../types'
+import { ETIQUETA_CANAL, ETIQUETA_FASE, FASES, nombrePaso, nombreTipo } from '../types'
 import { embudo, porGrupo } from '../metricas'
 import { importarEmpresas } from '../importar'
 import { ChipCorreo, ChipFase, Kpi, copiar, fechaHoraCorta, porcentaje } from './comunes'
@@ -72,10 +72,10 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
 
   const play = async () => {
     if (campana.modo === 'real' && !(await confirmar('¿Poner en marcha con envío real?', {
-      texto: 'Los correos programados saldrán solos desde el buzón de la campaña, a su hora. Solo se escribe a empresas con permiso registrado.', aceptar: 'Poner en marcha',
+      texto: 'Saldrá sola la pregunta a las empresas con la propuesta publicada, por tandas pequeñas, y la propuesta a las que contesten que sí. Nadie lo revisa antes: sale desde el buzón de la campaña, a su hora.', aceptar: 'Poner en marcha',
     }))) return
     const n = await m.arrancar(campana.id)
-    avisar(n ? `En marcha: ${n} correo(s) programado(s).` : 'En marcha. Los correos se programan en cuanto registres un permiso.')
+    avisar(n ? `En marcha: ${n} correo(s) programado(s).` : 'En marcha, pero no hay nada que enviar: hace falta la propuesta publicada y el correo de la persona.')
   }
 
   return (
@@ -96,6 +96,9 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
         <span className={`chip ${campana.modo === 'real' ? 'error' : 'acento'}`}>{campana.modo === 'real' ? 'Envío real' : 'Borradores en Outlook'}</span>
       </div>
 
+      {!campana.enMarcha && campana.reglas.pausa && (
+        <p className="mk-nota mk-error">Power Automate paró la campaña: {campana.reglas.pausa}. Revisa las empresas en No contactar y los errores antes de volver a ponerla en marcha.</p>
+      )}
       {pestana === 'campana' && <VistaCampana campanaId={campana.id} empresas={empresas} correos={correos} onAbrir={setAbierta} />}
       {pestana === 'empresas' && <VistaEmpresas campanaId={campana.id} empresas={empresas} onAbrir={setAbierta} />}
       {pestana === 'permiso' && <VistaPermiso empresas={empresas} onAbrir={setAbierta} />}
@@ -148,13 +151,13 @@ function VistaCampana({ campanaId, empresas, correos, onAbrir }: { campanaId: st
       <div className="mk-dos">
         <div className="tarjeta padded">
           <div className="tarjeta-cabecera"><h3>Próximos envíos</h3><span className="sub">{campana.enMarcha ? 'Salen solos a su hora' : 'La campaña está en pausa'}</span></div>
-          {!cola.length ? <p className="mk-nota">Nada en cola. Los correos se programan cuando una empresa da permiso y la campaña está en marcha.</p> : (
+          {!cola.length ? <p className="mk-nota">Nada en cola. Con la campaña en marcha se programa la pregunta de cada empresa con la propuesta publicada y correo, y la propuesta cuando dicen que sí.</p> : (
             <table className="tabla mk-tabla">
               <tbody>
                 {cola.map(c => (
                   <tr key={c.id} onClick={() => onAbrir(c.empresaId)} className="mk-fila">
                     <td className="mk-hora"><Clock size={13} /> {fechaHoraCorta(c.programadoPara)}</td>
-                    <td><b>{nombre.get(c.empresaId)}</b><div className="mk-tenue">Correo {c.paso} · {c.asunto}</div></td>
+                    <td><b>{nombre.get(c.empresaId)}</b><div className="mk-tenue">{nombrePaso(c.paso)} · {c.asunto}</div></td>
                   </tr>
                 ))}
               </tbody>
@@ -166,7 +169,7 @@ function VistaCampana({ campanaId, empresas, correos, onAbrir }: { campanaId: st
               {ultimos.map(c => (
                 <tr key={c.id} onClick={() => onAbrir(c.empresaId)} className="mk-fila">
                   <td className="mk-hora">{fechaHoraCorta(c.enviadoEl)}</td>
-                  <td><b>{nombre.get(c.empresaId)}</b><div className="mk-tenue">Correo {c.paso}</div></td>
+                  <td><b>{nombre.get(c.empresaId)}</b><div className="mk-tenue">{nombrePaso(c.paso)}</div></td>
                   <td><ChipCorreo estado={c.estado} /></td>
                 </tr>
               ))}
@@ -181,8 +184,8 @@ function VistaCampana({ campanaId, empresas, correos, onAbrir }: { campanaId: st
             <Segmentado valor={campana.modo} onCambio={v => void cambiarModo(v)} etiqueta="Modo" opciones={[{ valor: 'borradores', etiqueta: 'Borradores en Outlook' }, { valor: 'real', etiqueta: 'Envío real' }]} />
           </Campo>
           <p className="mk-nota">Sale como <b>{campana.remitente}</b> (lo envía admin@ con permiso «Enviar como»). {campana.reglas.dias.length === 4 ? 'De lunes a jueves' : 'Días elegidos'}, de {campana.reglas.ventanas.join(' y ')}.
-            Rampa {campana.reglas.rampa.join(' → ')} al día; {campana.reglas.esperaMin}–{campana.reglas.esperaMax} min entre correos; un primer correo al día por empresa.</p>
-          <p className="mk-nota">Con la campaña en marcha no hace falta abrir la app: Power Automate envía cada correo a su hora, espera los días entre uno y otro y lee las respuestas en {campana.remitente} y en admin@. Si contestan, la secuencia se para sola. Si escriben «baja», pasan a No contactar. No se mide la apertura (sin píxel).</p>
+            Por tandas: {campana.reglas.rampa.join(' → ')} correos al día, una semana cada tanda; {campana.reglas.esperaMin}–{campana.reglas.esperaMax} min entre correos; un primer correo al día por empresa; como mucho {campana.reglas.topePreguntas ?? 50} preguntas en la campaña.</p>
+          <p className="mk-nota">Con la campaña en marcha no hace falta abrir la app. Power Automate manda la pregunta, lee las respuestas en {campana.remitente} y en admin@ y, si contestan con interés, apunta el permiso y manda la propuesta con dos seguimientos. Si dicen que no o escriben «baja», se para. Si en una semana hay 3 rebotes o bajas, o 3 errores en un día, pausa la campaña solo. No se mide la apertura (sin píxel).</p>
           <Campo label="Remitente">
             <input defaultValue={campana.remitente} onBlur={ev => { const v = ev.target.value.trim(); if (v && v !== campana.remitente) void m.guardarCampana({ ...campana, remitente: v }) }} />
           </Campo>

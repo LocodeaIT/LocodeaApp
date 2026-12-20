@@ -7,7 +7,7 @@ import { ArrowLeft, ExternalLink, MessageSquareReply, ShieldCheck, ShieldOff, Tr
 import { Campo, confirmar } from '../../ui/basicos'
 import { useMarketing } from '../store'
 import type { CorreoCampana, EmpresaCampana, Fase } from '../types'
-import { CATALOGO, ETIQUETA_CANAL, ETIQUETA_FASE, FASES } from '../types'
+import { CATALOGO, ETIQUETA_CANAL, ETIQUETA_FASE, FASES, nombrePaso } from '../types'
 import { revisar } from '../revisor'
 import { ChipCorreo, ChipFase, fechaHoraCorta } from './comunes'
 import { ModalPermiso } from './PantallaMarketing'
@@ -125,13 +125,20 @@ export function FichaEmpresa({ empresa, onVolver }: { empresa: EmpresaCampana; o
           </section>
 
           <section className="tarjeta padded">
-            <div className="tarjeta-cabecera"><h3>Correos</h3><span className="sub">Se envían en orden; el siguiente solo si el anterior salió</span></div>
+            <div className="tarjeta-cabecera"><h3>Correos</h3><span className="sub">La pregunta sale sola; la propuesta, cuando contestan que sí</span></div>
             {!correos.length ? (
               <>
                 <p className="mk-nota">La skill propuestas-locodea los deja escritos. También puedes escribirlos aquí.</p>
-                <button className="btn" onClick={() => void m.crearSecuencia(actual.id)}>Crear los 3 correos</button>
+                <button className="btn" onClick={() => void m.crearSecuencia(actual.id)}>Crear los 4 correos</button>
               </>
-            ) : correos.map(c => <EditorCorreo key={c.id} correo={c} empresa={actual} />)}
+            ) : (
+              <>
+                {!correos.some(c => c.paso === 0) && !actual.permisoFecha && (
+                  <p className="mk-nota">Falta la pregunta: sin ella, esta empresa solo recibe correos si apuntas su permiso. <button className="btn pequeno" onClick={() => void m.crearSecuencia(actual.id)}>Añadir la pregunta</button></p>
+                )}
+                {correos.map(c => <EditorCorreo key={c.id} correo={c} empresa={actual} />)}
+              </>
+            )}
           </section>
         </div>
       </div>
@@ -149,7 +156,7 @@ function EditorCorreo({ correo, empresa }: { correo: CorreoCampana; empresa: Emp
   return (
     <div className="mk-correo">
       <div className="mk-correo-cabecera">
-        <b>Correo {c.paso}</b>
+        <b>{nombrePaso(c.paso)}</b>
         {c.paso > 1 && <span className="mk-tenue">{c.diasTras} día(s) hábiles después</span>}
         <ChipCorreo estado={correo.estado} />
         {correo.programadoPara && correo.estado === 'programado' && <span className="mk-tenue">{fechaHoraCorta(correo.programadoPara)}</span>}
@@ -157,7 +164,7 @@ function EditorCorreo({ correo, empresa }: { correo: CorreoCampana; empresa: Emp
         <span className={`chip pequeno ${r.errores.length ? 'error' : r.nota >= 80 ? 'ok' : 'aviso'}`}>Nota {r.nota}</span>
       </div>
       <input className="mk-asunto" value={c.asunto} disabled={bloqueado} onChange={ev => setC({ ...c, asunto: ev.target.value })} placeholder="Asunto" />
-      <textarea className="mk-cuerpo" value={c.cuerpo} disabled={bloqueado} onChange={ev => setC({ ...c, cuerpo: ev.target.value })} placeholder="Texto del correo (el pie legal con el permiso se añade solo)" />
+      <textarea className="mk-cuerpo" value={c.cuerpo} disabled={bloqueado} onChange={ev => setC({ ...c, cuerpo: ev.target.value })} placeholder={c.paso === 0 ? 'La pregunta: corta, sin enlaces; la firma y la forma de darse de baja se añaden solas' : 'Texto del correo (el pie legal con el permiso se añade solo)'} />
       {(!!r.errores.length || !!r.avisos.length) && !bloqueado && (
         <ul className="mk-revision">
           {r.errores.map(x => <li key={x} className="error">{x}</li>)}
