@@ -1,0 +1,65 @@
+/* Marketing: campañas con permiso previo */
+.mk-pagina .acciones { align-items: center; }
+.mk-select { height: 36px; padding: 0 12px; border-radius: var(--pill); border: 0; box-shadow: 0 0 0 1px var(--ring); background: var(--paper); font: inherit; font-size: 13.5px; max-width: 260px; }
+.btn.mk-pausa { background: var(--aviso-suave); color: var(--ink); box-shadow: none; }
+.mk-pestanas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.mk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 14px; margin-bottom: 18px; }
+.mk-kpi { padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+.mk-kpi-etiqueta { display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.mk-kpi-etiqueta i { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); }
+.mk-kpi-valor { font-size: 30px; font-weight: 500; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mk-kpi-pie { font-size: 12px; color: var(--faint); }
+.mk-kpi.destacado { background: var(--dark); color: #fff; }
+.mk-kpi.destacado .mk-kpi-etiqueta, .mk-kpi.destacado .mk-kpi-pie { color: rgba(255, 255, 255, .7); }
+.mk-kpi.destacado .mk-kpi-etiqueta i { background: rgba(255, 255, 255, .12); color: #fff; }
+.mk-dos { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .mk-dos { grid-template-columns: 1fr; } }
+.mk-columna { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mk-columna .campo + .campo { margin-top: 12px; }
+.mk-nota { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 6px 0 10px; }
+.mk-nota svg { vertical-align: -2px; }
+.mk-error { color: var(--error); }
+.mk-tenue { color: var(--faint); font-size: 12px; }
+.mk-tabla td { font-size: 13.5px; }
+.mk-tabla .num, .mk-tabla th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mk-fila { cursor: pointer; }
+.mk-fila:hover td { background: var(--sand); }
+.mk-hora { white-space: nowrap; color: var(--muted); font-size: 12.5px; width: 1%; }
+.mk-hora svg { vertical-align: -2px; }
+.mk-separa { margin-top: 18px; }
+.mk-reglas .campo + .mk-nota, .mk-reglas .mk-nota + .campo { margin-top: 12px; }
+.mk-herramientas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.mk-fases { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.mk-fases .chip { cursor: pointer; border: 0; }
+.mk-lista { padding: 6px 8px; overflow-x: auto; }
+.mk-total td { font-weight: 600; border-top: 1px solid var(--borde); }
+.mk-barra { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 120px; }
+.mk-barra i { display: block; height: 6px; border-radius: 3px; background: var(--bronze); max-width: 60px; flex: none; }
+.mk-barra span { min-width: 44px; }
+.mk-permisos { display: grid; gap: 12px; max-width: 900px; }
+.mk-tp-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.mk-enlace { background: none; border: 0; padding: 0; font: inherit; font-size: 15px; cursor: pointer; color: var(--ink); }
+.mk-enlace:hover { color: var(--accent-text); }
+.mk-mensaje { margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--bronze); background: var(--sand); border-radius: 0 10px 10px 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
+.mk-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mk-form { display: flex; flex-direction: column; gap: 12px; }
+.mk-ficha h1 { font-size: 30px; }
+.mk-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.mk-rejilla .campo + .campo { margin-top: 0; }
+.mk-largo { min-height: 180px !important; }
+.mk-enlaces { display: flex; gap: 14px; margin-bottom: 12px; font-size: 13px; }
+.mk-enlaces svg { vertical-align: -2px; }
+.mk-guardar { display: flex; justify-content: flex-end; }
+.mk-permiso-ok { display: flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 500; margin: 0 0 6px; }
+.mk-correo { border-top: 1px solid var(--borde-suave); padding: 14px 0; display: flex; flex-direction: column; gap: 8px; }
+.mk-correo:first-of-type { border-top: 0; padding-top: 0; }
+.mk-correo-cabecera { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mk-asunto, .mk-cuerpo { width: 100%; border: 0; border-radius: 12px; box-shadow: 0 0 0 1px var(--ring); background: var(--paper); font: inherit; font-size: 13.5px; padding: 9px 12px; }
+.mk-cuerpo { min-height: 150px; resize: vertical; line-height: 1.5; }
+.mk-asunto:disabled, .mk-cuerpo:disabled { background: var(--sand); color: var(--muted); }
+.mk-revision { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); display: grid; gap: 3px; }
+.mk-revision .error { color: var(--error); }
+.mk-dias { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.mk-dias input { width: 56px; height: 28px; border: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--ring); padding: 0 8px; font: inherit; }
+.mk-ficha .mk-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.mk-ficha .mk-rejilla { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }

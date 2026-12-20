@@ -1,0 +1,435 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "$connections": {
+      "defaultValue": {},
+      "type": "Object"
+    },
+    "$authentication": {
+      "defaultValue": {},
+      "type": "SecureObject"
+    }
+  },
+  "triggers": {
+    "Cada_10_minutos": {
+      "type": "Recurrence",
+      "recurrence": {
+        "frequency": "Minute",
+        "interval": 10,
+        "timeZone": "Romance Standard Time"
+      }
+    }
+  },
+  "actions": {
+    "En_horario": {
+      "type": "If",
+      "expression": {
+        "and": [
+          {
+            "greaterOrEquals": [
+              "@dayOfWeek(convertFromUtc(utcNow(),'Romance Standard Time'))",
+              1
+            ]
+          },
+          {
+            "lessOrEquals": [
+              "@dayOfWeek(convertFromUtc(utcNow(),'Romance Standard Time'))",
+              5
+            ]
+          },
+          {
+            "greaterOrEquals": [
+              "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
+              800
+            ]
+          },
+          {
+            "less": [
+              "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
+              1900
+            ]
+          }
+        ]
+      },
+      "actions": {
+        "Correos_debidos": {
+          "type": "OpenApiConnection",
+          "runAfter": {},
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "loc_campanacorreos",
+              "$filter": "loc_estadocorreo eq 412000751 and loc_programadopara le @{utcNow()}",
+              "$orderby": "loc_programadopara asc",
+              "$top": 1,
+              "$expand": "loc_Campana($select=loc_enmarcha,loc_modo),loc_CampanaEmpresa($select=loc_fase,loc_correo)"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Cada_correo": {
+          "type": "Foreach",
+          "foreach": "@outputs('Correos_debidos')?['body/value']",
+          "actions": {
+            "Atrasado": {
+              "type": "If",
+              "expression": {
+                "less": [
+                  "@items('Cada_correo')?['loc_programadopara']",
+                  "@addHours(utcNow(),-3)"
+                ]
+              },
+              "actions": {
+                "Devolver_a_la_cola": {
+                  "type": "OpenApiConnection",
+                  "runAfter": {},
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateRecord"
+                    },
+                    "parameters": {
+                      "entityName": "loc_campanacorreos",
+                      "recordId": "@items('Cada_correo')?['loc_campanacorreoid']",
+                      "item/loc_estadocorreo": 412000750,
+                      "item/loc_programadopara": null
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Empresa_abierta": {
+                    "type": "If",
+                    "expression": {
+                      "or": [
+                        {
+                          "equals": [
+                            "@items('Cada_correo')?['loc_CampanaEmpresa']?['loc_fase']",
+                            412000733
+                          ]
+                        },
+                        {
+                          "equals": [
+                            "@items('Cada_correo')?['loc_CampanaEmpresa']?['loc_fase']",
+                            412000734
+                          ]
+                        }
+                      ]
+                    },
+                    "actions": {
+                      "Campana_en_marcha": {
+                        "type": "If",
+                        "expression": {
+                          "equals": [
+                            "@items('Cada_correo')?['loc_Campana']?['loc_enmarcha']",
+                            true
+                          ]
+                        },
+                        "actions": {
+                          "Anterior_salio": {
+                            "type": "OpenApiConnection",
+                            "runAfter": {},
+                            "inputs": {
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "connectionName": "shared_commondataserviceforapps",
+                                "operationId": "ListRecords"
+                              },
+                              "parameters": {
+                                "entityName": "loc_campanacorreos",
+                                "$filter": "_loc_campanaempresa_value eq @{items('Cada_correo')?['_loc_campanaempresa_value']} and loc_paso eq @{sub(items('Cada_correo')?['loc_paso'],1)} and (loc_estadocorreo eq 412000753 or loc_estadocorreo eq 412000752)",
+                                "$select": "loc_campanacorreoid",
+                                "$top": 1
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Puede_salir": {
+                            "type": "If",
+                            "expression": {
+                              "or": [
+                                {
+                                  "lessOrEquals": [
+                                    "@items('Cada_correo')?['loc_paso']",
+                                    1
+                                  ]
+                                },
+                                {
+                                  "greater": [
+                                    "@length(outputs('Anterior_salio')?['body/value'])",
+                                    0
+                                  ]
+                                }
+                              ]
+                            },
+                            "actions": {
+                              "Mensaje": {
+                                "type": "Compose",
+                                "inputs": {
+                                  "subject": "@items('Cada_correo')?['loc_asunto']",
+                                  "body": {
+                                    "contentType": "Text",
+                                    "content": "@items('Cada_correo')?['loc_cuerpo']"
+                                  },
+                                  "toRecipients": [
+                                    {
+                                      "emailAddress": {
+                                        "address": "@items('Cada_correo')?['loc_para']",
+                                        "name": "@coalesce(items('Cada_correo')?['loc_nombrepara'],'')"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "runAfter": {}
+                              },
+                              "Crear_en_Outlook": {
+                                "type": "OpenApiConnection",
+                                "runAfter": {
+                                  "Mensaje": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "inputs": {
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                    "connectionName": "shared_office365",
+                                    "operationId": "HttpRequest"
+                                  },
+                                  "parameters": {
+                                    "Uri": "https://graph.microsoft.com/v1.0/me/messages",
+                                    "Method": "POST",
+                                    "ContentType": "application/json",
+                                    "CustomHeader1": "Prefer: IdType=\"ImmutableId\"",
+                                    "Body": "@{string(outputs('Mensaje'))}"
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              },
+                              "Envio_real": {
+                                "type": "If",
+                                "expression": {
+                                  "equals": [
+                                    "@items('Cada_correo')?['loc_Campana']?['loc_modo']",
+                                    412000721
+                                  ]
+                                },
+                                "actions": {
+                                  "Enviar": {
+                                    "type": "OpenApiConnection",
+                                    "runAfter": {},
+                                    "inputs": {
+                                      "host": {
+                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                        "connectionName": "shared_office365",
+                                        "operationId": "HttpRequest"
+                                      },
+                                      "parameters": {
+                                        "Uri": "https://graph.microsoft.com/v1.0/me/messages/@{body('Crear_en_Outlook')?['id']}/send",
+                                        "Method": "POST",
+                                        "ContentType": "application/json",
+                                        "CustomHeader1": "Prefer: IdType=\"ImmutableId\""
+                                      },
+                                      "authentication": "@parameters('$authentication')"
+                                    }
+                                  }
+                                },
+                                "else": {
+                                  "actions": {}
+                                },
+                                "runAfter": {
+                                  "Crear_en_Outlook": [
+                                    "Succeeded"
+                                  ]
+                                }
+                              },
+                              "Apuntar_salida": {
+                                "type": "OpenApiConnection",
+                                "runAfter": {
+                                  "Envio_real": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "inputs": {
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                    "connectionName": "shared_commondataserviceforapps",
+                                    "operationId": "UpdateRecord"
+                                  },
+                                  "parameters": {
+                                    "entityName": "loc_campanacorreos",
+                                    "recordId": "@items('Cada_correo')?['loc_campanacorreoid']",
+                                    "item/loc_estadocorreo": "@if(equals(items('Cada_correo')?['loc_Campana']?['loc_modo'],412000721),412000753,412000752)",
+                                    "item/loc_enviadoel": "@utcNow()",
+                                    "item/loc_mensajeid": "@body('Crear_en_Outlook')?['id']",
+                                    "item/loc_conversacionid": "@body('Crear_en_Outlook')?['conversationId']",
+                                    "item/loc_internetid": "@body('Crear_en_Outlook')?['internetMessageId']",
+                                    "item/loc_error": ""
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              },
+                              "Empresa_en_secuencia": {
+                                "type": "If",
+                                "expression": {
+                                  "equals": [
+                                    "@items('Cada_correo')?['loc_CampanaEmpresa']?['loc_fase']",
+                                    412000733
+                                  ]
+                                },
+                                "actions": {
+                                  "Pasar_a_secuencia": {
+                                    "type": "OpenApiConnection",
+                                    "runAfter": {},
+                                    "inputs": {
+                                      "host": {
+                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                        "connectionName": "shared_commondataserviceforapps",
+                                        "operationId": "UpdateRecord"
+                                      },
+                                      "parameters": {
+                                        "entityName": "loc_campanaempresas",
+                                        "recordId": "@items('Cada_correo')?['_loc_campanaempresa_value']",
+                                        "item/loc_fase": 412000734
+                                      },
+                                      "authentication": "@parameters('$authentication')"
+                                    }
+                                  }
+                                },
+                                "else": {
+                                  "actions": {}
+                                },
+                                "runAfter": {
+                                  "Apuntar_salida": [
+                                    "Succeeded"
+                                  ]
+                                }
+                              },
+                              "Apuntar_error": {
+                                "type": "OpenApiConnection",
+                                "runAfter": {
+                                  "Envio_real": [
+                                    "Failed",
+                                    "TimedOut",
+                                    "Skipped"
+                                  ]
+                                },
+                                "inputs": {
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                    "connectionName": "shared_commondataserviceforapps",
+                                    "operationId": "UpdateRecord"
+                                  },
+                                  "parameters": {
+                                    "entityName": "loc_campanacorreos",
+                                    "recordId": "@items('Cada_correo')?['loc_campanacorreoid']",
+                                    "item/loc_estadocorreo": 412000755,
+                                    "item/loc_error": "@{take(concat('Outlook no lo aceptó: ', string(coalesce(body('Crear_en_Outlook'), body('Enviar'), ''))), 3900)}"
+                                  },
+                                  "authentication": "@parameters('$authentication')"
+                                }
+                              }
+                            },
+                            "else": {
+                              "actions": {
+                                "Esperar_al_anterior": {
+                                  "type": "OpenApiConnection",
+                                  "runAfter": {},
+                                  "inputs": {
+                                    "host": {
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                      "connectionName": "shared_commondataserviceforapps",
+                                      "operationId": "UpdateRecord"
+                                    },
+                                    "parameters": {
+                                      "entityName": "loc_campanacorreos",
+                                      "recordId": "@items('Cada_correo')?['loc_campanacorreoid']",
+                                      "item/loc_estadocorreo": 412000750,
+                                      "item/loc_programadopara": null
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Anterior_salio": [
+                                "Succeeded"
+                              ]
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Campana_parada": {
+                              "type": "OpenApiConnection",
+                              "runAfter": {},
+                              "inputs": {
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "operationId": "UpdateRecord"
+                                },
+                                "parameters": {
+                                  "entityName": "loc_campanacorreos",
+                                  "recordId": "@items('Cada_correo')?['loc_campanacorreoid']",
+                                  "item/loc_estadocorreo": 412000750,
+                                  "item/loc_programadopara": null
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          }
+                        },
+                        "runAfter": {}
+                      }
+                    },
+                    "else": {
+                      "actions": {
+                        "Cancelar": {
+                          "type": "OpenApiConnection",
+                          "runAfter": {},
+                          "inputs": {
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "connectionName": "shared_commondataserviceforapps",
+                              "operationId": "UpdateRecord"
+                            },
+                            "parameters": {
+                              "entityName": "loc_campanacorreos",
+                              "recordId": "@items('Cada_correo')?['loc_campanacorreoid']",
+                              "item/loc_estadocorreo": 412000754
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      }
+                    },
+                    "runAfter": {}
+                  }
+                }
+              },
+              "runAfter": {}
+            }
+          },
+          "runAfter": {
+            "Correos_debidos": [
+              "Succeeded"
+            ]
+          }
+        }
+      },
+      "else": {
+        "actions": {}
+      },
+      "runAfter": {}
+    }
+  }
+}

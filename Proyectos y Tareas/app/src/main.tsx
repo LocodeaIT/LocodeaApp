@@ -23,6 +23,8 @@ import { BovedaProveedor } from './boveda/store'
 import { bovedaRepoDataverse } from './boveda/dataverse'
 import { PropuestasProveedor } from './propuestas/store'
 import { propuestasRepoDataverse } from './propuestas/dataverse'
+import { MarketingProveedor } from './marketing/store'
+import { marketingRepoDataverse } from './marketing/dataverse'
 import { TarifasProveedor } from './tarifas/store'
 import { tarifasRepoDataverse } from './tarifas/dataverse'
 import { AgendaProveedor } from './agenda/contexto'
@@ -43,13 +45,14 @@ const bovedaRepo = demo ? (await import('./boveda/demo')).bovedaRepoDemo : boved
 // los calendarios de Outlook del equipo; en la demo, unos de ejemplo
 const fuenteAgenda = demo ? (await import('./agenda/demo')).fuenteDemo : fuenteOutlook
 const propuestasRepo = demo ? (await import('./propuestas/demo')).propuestasRepoDemo : propuestasRepoDataverse
+const marketingRepo = demo ? (await import('./marketing/demo')).marketingRepoDemo : marketingRepoDataverse
 const tarifasRepo = demo ? (await import('./tarifas/demo')).tarifasRepoDemo : tarifasRepoDataverse
 
 if (demo) {
   avisarModoDemostracion()
 } else {
   // Restos de la etapa en la que los datos vivían en el navegador.
-  for (const clave of ['locodea.objetivos.v1', 'locodea.objetivos.v2', 'locodea.objetivos.v3', 'locodea.demo.v1', 'locodea.crm.demo.v1', 'locodea.gestion.demo.v1', 'locodea.gestoria.demo.v1', 'locodea.boveda.demo.v1', 'locodea.propuestas.demo.v1', 'locodea.propuestas.adjuntos.demo.v1', 'locodea.tarifas.demo.v1', 'locodea.gestion.saldo']) {
+  for (const clave of ['locodea.objetivos.v1', 'locodea.objetivos.v2', 'locodea.objetivos.v3', 'locodea.demo.v1', 'locodea.crm.demo.v1', 'locodea.gestion.demo.v1', 'locodea.gestoria.demo.v1', 'locodea.boveda.demo.v1', 'locodea.propuestas.demo.v1', 'locodea.propuestas.adjuntos.demo.v1', 'locodea.tarifas.demo.v1', 'locodea.marketing.demo.v1', 'locodea.gestion.saldo']) {
     try { localStorage.removeItem(clave) } catch { /* modo privado o sin permisos */ }
   }
 }
@@ -77,9 +80,11 @@ createRoot(document.getElementById('root')!).render(
             <BovedaProveedor repo={bovedaRepo}>
               <PropuestasProveedor repo={propuestasRepo}>
                 <TarifasProveedor repo={tarifasRepo}>
-                  <AgendaProveedor fuente={fuenteAgenda}>
-                    <App />
-                  </AgendaProveedor>
+                  <MarketingProveedor repo={marketingRepo}>
+                    <AgendaProveedor fuente={fuenteAgenda}>
+                      <App />
+                    </AgendaProveedor>
+                  </MarketingProveedor>
                 </TarifasProveedor>
               </PropuestasProveedor>
             </BovedaProveedor>
