@@ -17,7 +17,7 @@ import { Campo, Modal, Segmentado, Vacio, confirmar } from '../../ui/basicos'
 import { hoy } from '../../domain/fechas'
 import { useMarketing } from '../store'
 import type { CanalPermiso, CorreoCampana, EmpresaCampana, Fase, ModoSalida } from '../types'
-import { ETIQUETA_CANAL, ETIQUETA_FASE, FASES, nombrePaso, nombreTipo } from '../types'
+import { ETIQUETA_CANAL, ETIQUETA_FASE, FASES, esLinkedin, nombrePaso, nombreTipo } from '../types'
 import { embudo, porGrupo } from '../metricas'
 import { faltaPara } from '../calendario'
 import { importarEmpresas } from '../importar'
@@ -39,8 +39,10 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
 
   useEffect(() => { if (!m.cargado && !m.cargando) void m.cargar() }, [m])
 
-  const activas = m.campanas.filter(c => c.activa)
-  const campana = m.campanas.find(c => c.id === campanaId) ?? activas[0] ?? m.campanas[0] ?? null
+  // Las listas de LinkedIn van en su propio apartado: aquí solo las campañas de correo.
+  const deCorreo = m.campanas.filter(c => !esLinkedin(c))
+  const activas = deCorreo.filter(c => c.activa)
+  const campana = deCorreo.find(c => c.id === campanaId) ?? activas[0] ?? deCorreo[0] ?? null
   const elegir = (id: string) => { setCampanaId(id); try { localStorage.setItem(PREF_CAMPANA, id) } catch { /* modo privado */ } }
 
   if (m.error) {
@@ -87,7 +89,7 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
     <div className="pagina mk-pagina">
       <Cabecera>
         <select className="mk-select" value={campana.id} onChange={e => elegir(e.target.value)} aria-label="Campaña">
-          {m.campanas.map(c => <option key={c.id} value={c.id}>{c.nombre}{c.activa ? '' : ' (cerrada)'}</option>)}
+          {deCorreo.map(c => <option key={c.id} value={c.id}>{c.nombre}{c.activa ? '' : ' (cerrada)'}</option>)}
         </select>
         <button className="btn" onClick={() => setNueva(true)}><Plus size={15} /> Campaña</button>
         {campana.enMarcha

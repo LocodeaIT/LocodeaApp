@@ -8,7 +8,7 @@ import type { Campana, CorreoCampana, EmpresaCampana } from './types'
 import { REGLAS_DEFECTO, empresaVacia } from './types'
 import { hoy, sumarDias } from '../domain/fechas'
 
-const CLAVE = 'locodea.marketing.demo.v1'
+const CLAVE = 'locodea.marketing.demo.v2'
 
 interface Datos { campanas: Campana[]; empresas: EmpresaCampana[]; correos: CorreoCampana[] }
 
@@ -69,6 +69,23 @@ function semilla(): Datos {
   marcar('demo-emp-4-1', { estado: 'enviado', enviadoEl: `${sumarDias(hoy(), -14)}T08:35:00.000Z` })
   marcar('demo-emp-4-2', { estado: 'cancelado' })
   marcar('demo-emp-4-3', { estado: 'cancelado' })
+
+  // Marketing › LinkedIn: una lista aparte, sin correos (la manda Jesús a mano).
+  const LI = 'demo-li-1'
+  campanas.push({ id: LI, nombre: 'LinkedIn · contactos de ejemplo', descripcion: 'Contactos inventados para ver el apartado de LinkedIn.', enMarcha: false,
+    modo: 'borradores', remitente: 'info@locodea.com', reglas: { ...REGLAS_DEFECTO, canal: 'linkedin' }, activa: true })
+  const li = (n: number, p: Partial<EmpresaCampana>): EmpresaCampana => ({ ...empresa(100 + n, p), campanaId: LI, linkedin: 'https://www.linkedin.com/in/ejemplo' })
+  empresas.push(
+    li(1, { contacto: 'Laura Prieto', cargo: 'Directora de calidad', empresa: 'Válvulas Ejemplo', municipio: 'Guadalajara', tipoPropuesta: 'li-cliente', puntuacion: 90, fase: 'propuesta', senales: 'Martes',
+      tituloPropuesta: 'Auditoría gratuita de una hora.', investigacion: 'Fabricante con inspecciones de calidad en cada lote.',
+      mensajePermiso: 'Hola Laura, gracias por conectar. He visto que en Válvulas Ejemplo cada lote pasa por inspección de calidad antes de salir. En locodea. digitalizamos los sistemas de empresas industriales con Microsoft 365: programas vuestros, hechos a vuestra manera y que podéis cambiar cuando queráis. ¿Te parece si hacemos una auditoría gratuita de una hora, sin compromiso, para ver qué procesos encajarían?',
+      guion: 'Hola Laura, te escribo de nuevo por si se quedó perdido el mensaje. La auditoría es una hora por Teams. ¿Te viene bien alguna mañana de la semana que viene?' }),
+    li(2, { contacto: 'Raúl Sanz', cargo: 'Socio', empresa: 'Asesores Ejemplo', municipio: 'Madrid', tipoPropuesta: 'li-canal', puntuacion: 70, fase: 'secuencia', permisoFecha: sumarDias(hoy(), -8),
+      tituloPropuesta: 'Ser el equipo técnico de sus clientes.', mensajePermiso: 'Hola Raúl, gracias por conectar. ¿Hablamos?',
+      guion: 'Hola Raúl, retomo el mensaje por si se quedó perdido. ¿Lo hablamos en enero?' }),
+    li(3, { contacto: 'Sara Gómez', cargo: 'Desarrolladora de Power Apps', empresa: 'Freelance', municipio: 'Sevilla', tipoPropuesta: 'li-tecnico', puntuacion: 50, fase: 'respondio',
+      permisoFecha: sumarDias(hoy(), -3), respuesta: 'Me encantaría, hablamos el jueves.', mensajePermiso: 'Hola Sara, gracias por conectar. ¿Te parece?' }),
+  )
   return { campanas, empresas, correos }
 }
 

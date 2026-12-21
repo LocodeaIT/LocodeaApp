@@ -53,6 +53,12 @@ export interface ReglasEnvio {
   pausa?: string
   /** Última vez que se puso en marcha (ISO): los frenos de Power Automate solo cuentan lo de después. */
   reanudadaEl?: string
+  /**
+   * Canal de la campaña. «linkedin»: mensajes que Jesús manda a mano desde
+   * LinkedIn (apartado Marketing › LinkedIn). No tiene correos, no se pone en
+   * marcha y Power Automate no la toca. Sin valor = correo.
+   */
+  canal?: 'correo' | 'linkedin'
 }
 
 export interface Campana {
@@ -201,6 +207,9 @@ export const REGLAS_DEFECTO: ReglasEnvio = {
 export const PIE_PREGUNTA = 'locodea. · Madrid · locodea.com. Es el único correo que os mando si no contestáis. Si no queréis saber nada, contestad «baja» y no os volveremos a escribir. Privacidad: https://locodea.com/privacidad.html'
 
 export const PIE_LEGAL = 'Comunicación comercial de locodea. Te escribo porque {permiso}. Usamos tu correo solo para esta conversación. Si prefieres que no te vuelva a escribir, contesta «baja» y no recibirás más correos. Privacidad: https://locodea.com/privacidad.html'
+
+/** Campañas de LinkedIn: aparte del envío automático de correo. */
+export const esLinkedin = (c: Pick<Campana, 'reglas'> | null | undefined): boolean => c?.reglas?.canal === 'linkedin'
 
 export function campanaVacia(): Omit<Campana, 'id'> {
   return { nombre: '', descripcion: '', enMarcha: false, modo: 'borradores', remitente: 'info@locodea.com', reglas: { ...REGLAS_DEFECTO }, activa: true }

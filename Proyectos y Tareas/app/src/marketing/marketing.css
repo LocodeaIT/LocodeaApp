@@ -76,3 +76,17 @@
 .mk-correo-rapido input { flex: 1 1 200px; min-width: 0; }
 .mk-etq { margin-top: 10px; font-size: 12px; }
 .mk-otro-canal { margin-top: 10px; border-top: 1px dashed var(--line, #e5ded6); padding-top: 10px; }
+
+/* Marketing › LinkedIn (mensajes a mano) */
+.mk-li { display: flex; flex-direction: column; gap: 6px; }
+.mk-li-nombre { font-size: 15px; }
+.mk-li-texto { min-height: 120px; }
+.mk-li-texto.corto { min-height: 80px; }
+.mk-li-revision { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
+.mk-li-revision .mk-revision { flex: 1 1 100%; }
+.mk-li-acciones { margin-top: 6px; }
+.mk-li-acciones a.btn { text-decoration: none; }
+.mk-li-mas { font-size: 12.5px; color: var(--accent-text); align-self: flex-start; }
+.mk-li-enviado summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.mk-li-notas { margin-top: 8px; border: 0; border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); background: var(--paper); font: inherit; font-size: 13px; padding: 7px 12px; }
+.mk-li-herr { flex-direction: column; align-items: flex-start; }

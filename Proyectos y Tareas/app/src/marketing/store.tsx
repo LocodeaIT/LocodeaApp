@@ -14,7 +14,7 @@ import { nuevoId } from '../data/repo'
 import { ahoraIso } from '../domain/fechas'
 import type { MarketingRepositorio } from './repo'
 import type { Campana, CanalPermiso, CorreoCampana, EmpresaCampana, Fase } from './types'
-import { CANAL_EN_FRASE, FASES_CERRADAS, PIE_LEGAL, PIE_PREGUNTA, campanaVacia, empresaVacia } from './types'
+import { CANAL_EN_FRASE, FASES_CERRADAS, PIE_LEGAL, PIE_PREGUNTA, campanaVacia, empresaVacia, esLinkedin } from './types'
 import { planificar, textoPermiso } from './calendario'
 import './marketing.css'
 
@@ -26,7 +26,8 @@ export interface MarketingCtx {
   cargando: boolean
   error: string | null
   cargar: () => Promise<void>
-  crearCampana: (nombre: string) => Promise<Campana>
+  /** `canal` «linkedin»: lista de mensajes que se mandan a mano, aparte del correo. */
+  crearCampana: (nombre: string, canal?: 'correo' | 'linkedin') => Promise<Campana>
   guardarCampana: (c: Campana) => Promise<void>
   /** Play: pone la campaña en marcha y programa lo que tenga permiso. Devuelve cuántos correos programó. */
   arrancar: (campanaId: string) => Promise<number>
@@ -116,7 +117,7 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
   /** Da hora a lo pendiente de una campaña en marcha y lo guarda. */
   const programar = useCallback(async (campanaId: string): Promise<number> => {
     const campana = ref.current.campanas.find(c => c.id === campanaId)
-    if (!campana?.enMarcha) return 0
+    if (!campana?.enMarcha || esLinkedin(campana)) return 0
     const { horas, sinHueco, cancelar } = planificar(campana, ref.current.empresas, ref.current.correos, new Date())
     const cambios = new Map<string, Partial<CorreoCampana>>()
     const empresaDe = new Map(ref.current.empresas.map(e => [e.id, e]))
@@ -144,8 +145,9 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
     for (const c of ref.current.campanas) if (c.enMarcha) void programar(c.id)
   }, [cargado, programar])
 
-  const crearCampana = useCallback(async (nombre: string) => {
-    const c: Campana = { ...campanaVacia(), id: nuevoId(), nombre }
+  const crearCampana = useCallback(async (nombre: string, canal: 'correo' | 'linkedin' = 'correo') => {
+    const base = campanaVacia()
+    const c: Campana = { ...base, id: nuevoId(), nombre, reglas: canal === 'linkedin' ? { ...base.reglas, canal } : base.reglas }
     fijarCampana(c)
     await intentar(() => repo.guardarCampana(c), 'crear la campaña')
     return c
@@ -158,7 +160,7 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
 
   const arrancar = useCallback(async (campanaId: string) => {
     const c = ref.current.campanas.find(x => x.id === campanaId)
-    if (!c) return 0
+    if (!c || esLinkedin(c)) return 0  // LinkedIn no se pone en marcha: lo manda Jesús a mano
     const enMarcha = { ...c, enMarcha: true, reglas: { ...c.reglas, inicio: c.reglas.inicio ?? ahoraIso().slice(0, 10), pausa: undefined, reanudadaEl: new Date().toISOString() } }
     fijarCampana(enMarcha)
     await intentar(() => repo.guardarCampana(enMarcha), 'poner en marcha la campaña')
