@@ -124,6 +124,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "loc_listatodos": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "loc_listatodoid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "loc_miembros": {
     "tableId": "",
     "version": "",
@@ -177,6 +184,13 @@ export const dataSourcesInfo = {
     "tableId": "",
     "version": "",
     "primaryKey": "loc_perfilfiscalid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "loc_portfolios": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "loc_portfolioid",
     "dataSourceType": "Dataverse",
     "apis": {}
   },

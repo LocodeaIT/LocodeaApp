@@ -494,3 +494,20 @@ body.con-dialogo { overflow: hidden; }
 .boton-en-ello.activo:hover { background: var(--accent-hover); color: var(--on-accent); }
 @media (hover: none) { .boton-en-ello { opacity: 1; } }
 .apartado-en-marcha { color: var(--accent-text); }
+
+/* listas propias del To Do */
+.todo-rail-separador { height: 1px; background: var(--ring); margin: 8px 6px; flex: none; }
+.todo-popup .todo-lista-anadir { color: var(--ink-40); }
+.todo-lista-nueva { padding: 2px 4px; flex: none; }
+.todo-lista-nueva input { width: 100%; height: 32px; border-radius: var(--r-12); border: 1px solid var(--ring); padding: 0 10px; font: inherit; font-size: 13px; background: var(--paper); }
+.todo-lista-acciones { display: flex; align-items: center; gap: 4px; margin-right: 4px; }
+.todo-avatares { display: flex; margin-right: 6px; }
+.todo-avatares > * + * { margin-left: -6px; box-shadow: 0 0 0 2px var(--paper); }
+.todo-renombrar { font-size: 20px; font-weight: 500; letter-spacing: -.03em; width: 100%; border: 0; border-bottom: 2px solid var(--acento); background: transparent; outline: 0; padding: 0 0 2px; font-family: inherit; }
+.todo-compartir { margin: 0 22px 12px; padding: 12px 14px; border-radius: var(--r-14); background: var(--sand-2); display: flex; flex-direction: column; gap: 8px; }
+.todo-compartir .titulo { font-size: 12px; font-weight: 500; color: var(--ink-65); }
+.todo-compartir .personas { display: flex; flex-wrap: wrap; gap: 6px; }
+.todo-compartir .chip { cursor: pointer; border: 0; height: 28px; }
+.todo-compartir small { color: var(--ink-40); font-size: 11.5px; }
+.todo-de { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) { .todo-rail-separador { width: 1px; height: auto; margin: 4px 2px; } .todo-lista-acciones .btn span { display: none; } }

@@ -92,3 +92,24 @@
 @media (max-width: 1100px) {
   .ges-caja, .ges-trimestre { grid-template-columns: 1fr; }
 }
+
+/* reparto de los gastos entre los socios */
+.ges-reparto { padding: 18px 20px; margin-bottom: 18px; }
+.ges-reparto-cab { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.ges-reparto-cab h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.ges-reparto-cab .sub { color: var(--texto-3); font-size: 12.5px; max-width: 620px; }
+.ges-reparto-filas { display: flex; flex-direction: column; gap: 2px; }
+.ges-reparto-fila { display: grid; grid-template-columns: 24px 110px 1fr 56px 96px; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ges-reparto-fila:hover:not(:disabled) { background: var(--sand-2); }
+.ges-reparto-fila.activa { background: var(--sand-2); box-shadow: inset 3px 0 0 var(--ink); }
+.ges-reparto-fila:disabled { cursor: default; opacity: .7; }
+.ges-reparto-fila .nombre { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ges-reparto-fila .barra { height: 8px; border-radius: 99px; background: var(--sand-2); overflow: hidden; }
+.ges-reparto-fila .barra span { display: block; height: 100%; border-radius: 99px; background: var(--ink); }
+.ges-reparto-fila .pct { color: var(--texto-3); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.ges-reparto-fila b { text-align: right; }
+.ges-reparto-pie { margin-top: 8px; padding: 0 10px; font-size: 12.5px; color: var(--texto-3); }
+.ges-chip-persona { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 0; }
+.ges-de { color: var(--texto-3); font-size: 11.5px; margin-left: 4px; }
+.ges-reparto-linea { margin-top: -4px; }
+@media (max-width: 640px) { .ges-reparto-fila { grid-template-columns: 24px 1fr 52px 84px; } .ges-reparto-fila .barra { display: none; } }

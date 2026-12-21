@@ -3,17 +3,21 @@
  * detrás de las de la app) y resultados en el buscador global. Usan las
  * mismas clases que la app para que se vean iguales.
  */
-import { Calculator, LayoutDashboard, type LucideIcon } from 'lucide-react'
+import { Calculator, GalleryHorizontalEnd, LayoutDashboard, type LucideIcon } from 'lucide-react'
 import { useApp } from '../store'
 import { useCrm } from './contexto'
 import { COL_DE_PANTALLA, PANTALLA_DE, type PantallaCrm } from './navegacion'
 import { ICONO_COL } from './iconos'
 import { actividadVencida } from './consultas'
 import type { ResultadoCrm } from './busqueda'
+import { SeccionNav, agruparPorSeccion } from '../ui/SeccionNav'
 
-// «Tarifas» (calculadora de precios) es una pantalla propia de la app, no una colección del CRM.
+// «Tarifas» (calculadora de precios) y «Portfolio» son pantallas propias de la app, no colecciones del CRM.
 // Productos sigue existiendo (las líneas de los documentos lo usan), pero ya no sale en el menú.
-const NAV_CRM: { id: PantallaCrm | 'tarifas'; nombre: string; icono: LucideIcon; seccion?: string }[] = [
+type PantallaPropia = 'tarifas' | 'portfolio'
+const esPropia = (id: string): id is PantallaPropia => id === 'tarifas' || id === 'portfolio'
+
+const NAV_CRM: { id: PantallaCrm | PantallaPropia; nombre: string; icono: LucideIcon; seccion?: string }[] = [
   { id: 'crm-inicio', nombre: 'Inicio CRM', icono: LayoutDashboard, seccion: 'CRM' },
   { id: 'crm-cuentas', nombre: 'Cuentas', icono: ICONO_COL.cuentas },
   { id: 'crm-contactos', nombre: 'Contactos', icono: ICONO_COL.contactos },
@@ -26,6 +30,7 @@ const NAV_CRM: { id: PantallaCrm | 'tarifas'; nombre: string; icono: LucideIcon;
   { id: 'crm-pedidos-compra', nombre: 'Pedidos de compra', icono: ICONO_COL.pedidosCompra, seccion: 'Compras' },
   { id: 'crm-facturas-compra', nombre: 'Facturas de compra', icono: ICONO_COL.facturasCompra },
   { id: 'tarifas', nombre: 'Tarifas', icono: Calculator, seccion: 'Catálogo' },
+  { id: 'portfolio', nombre: 'Portfolio', icono: GalleryHorizontalEnd },
 ]
 
 /** Secciones del CRM en el menú lateral. Al pulsar se va a la lista (o al inicio) aunque hubiera una ficha abierta. */
@@ -43,19 +48,20 @@ export function NavCrm({ pantallaActiva }: { pantallaActiva: string }) {
   const vencidas = datos.actividades.filter(actividadVencida).length
   return (
     <div className="crm-nav">
-      {NAV_CRM.map(n => {
-        const col = n.id === 'tarifas' ? undefined : COL_DE_PANTALLA[n.id]
-        const ir = () => (n.id === 'tarifas' ? setPantalla('tarifas') : col ? irLista(col) : irInicio())
-        return (
-          <div key={n.id}>
-            {n.seccion && <div className="nav-seccion">{n.seccion}</div>}
-            <button className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={ir} title={n.nombre}>
-              <n.icono size={18} /><span>{n.nombre}</span>
-              {n.id === 'crm-actividades' && vencidas > 0 && <span className="contador gris">{vencidas}</span>}
-            </button>
-          </div>
-        )
-      })}
+      {agruparPorSeccion(NAV_CRM).map(g => (
+        <SeccionNav key={g.seccion} nombre={g.seccion}>
+          {g.items.map(n => {
+            const col = esPropia(n.id) ? undefined : COL_DE_PANTALLA[n.id]
+            const ir = () => (esPropia(n.id) ? setPantalla(n.id) : col ? irLista(col) : irInicio())
+            return (
+              <button key={n.id} className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={ir} title={n.nombre}>
+                <n.icono size={18} /><span>{n.nombre}</span>
+                {n.id === 'crm-actividades' && vencidas > 0 && <span className="contador gris">{vencidas}</span>}
+              </button>
+            )
+          })}
+        </SeccionNav>
+      ))}
     </div>
   )
 }

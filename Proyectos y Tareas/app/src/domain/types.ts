@@ -125,6 +125,8 @@ export interface Tarea {
   importante: boolean
   /** To Do personal: no cuenta para el proyecto ni para el equipo. */
   personal: boolean
+  /** Lista propia del To Do (todo/listas.ts) en la que está; las compartidas la ven todos sus miembros. */
+  listaId?: string | null
   etiquetas: string[]
   checklist: ItemChecklist[]
   creadoEl: string

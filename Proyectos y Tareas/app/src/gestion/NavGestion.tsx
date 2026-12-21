@@ -11,6 +11,7 @@ import { useGestion } from './store'
 import { estadoCaducidad } from './calculos'
 import { TIPOS_EXPEDIENTE } from './types'
 import type { PantallaGestion } from './navegacion'
+import { SeccionNav } from '../ui/SeccionNav'
 
 const NAV: { id: PantallaGestion; nombre: string; icono: LucideIcon; seccion?: string }[] = [
   { id: 'gestion-gastos', nombre: 'Gastos', icono: Receipt, seccion: 'Finanzas' },
@@ -33,15 +34,14 @@ export function NavGestion({ pantallaActiva }: { pantallaActiva: string }) {
   const contador: Partial<Record<PantallaGestion, number>> = { 'gestion-gastos': reembolsos, 'gestion-caja': vencidas, 'gestion-documentos': caducan }
   return (
     <div className="gestion-nav">
+      <SeccionNav nombre="Finanzas">
       {NAV.map(n => (
-        <div key={n.id}>
-          {n.seccion && <div className="nav-seccion">{n.seccion}</div>}
-          <button className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={() => setPantalla(n.id)} title={n.nombre}>
+          <button key={n.id} className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={() => setPantalla(n.id)} title={n.nombre}>
             <n.icono size={18} /><span>{n.nombre}</span>
             {!!contador[n.id] && <span className="contador gris">{contador[n.id]}</span>}
           </button>
-        </div>
       ))}
+      </SeccionNav>
     </div>
   )
 }

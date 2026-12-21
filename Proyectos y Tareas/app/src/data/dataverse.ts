@@ -26,6 +26,7 @@ import { Loc_semanasService } from '../generated/services/Loc_semanasService'
 import { Loc_objetivosService } from '../generated/services/Loc_objetivosService'
 import { Loc_tareasService } from '../generated/services/Loc_tareasService'
 import { Loc_vistasService } from '../generated/services/Loc_vistasService'
+import { columnaListaDisponible } from '../todo/listas'
 import { Loc_actividadsService } from '../generated/services/Loc_actividadsService'
 import { Loc_reunionsService } from '../generated/services/Loc_reunionsService'
 import { Loc_contenidosService } from '../generated/services/Loc_contenidosService'
@@ -208,6 +209,7 @@ function aTarea(f: Fila): Tarea {
     miDia: !!f.loc_midia,
     importante: !!f.loc_importante,
     personal: !!f.loc_personal,
+    listaId: f._loc_lista_value ?? null,
     etiquetas: leerJson<string[]>(f.loc_etiquetas, []),
     checklist: leerJson<ItemChecklist[]>(f.loc_checklist, []),
     creadoEl: txt(f.createdon),
@@ -231,6 +233,8 @@ const deTarea = (t: Omit<Tarea, 'id' | 'creadoEl'>): Payload => ({
   'loc_Asignado@odata.bind': ref('loc_miembros', t.asignadoId),
   'loc_CreadoPor@odata.bind': ref('loc_miembros', t.creadoPorId),
   'loc_Padre@odata.bind': ref('loc_tareas', t.padreId),
+  // la columna llegó con las listas del To Do: si el entorno aún no la tiene, no se manda
+  ...(columnaListaDisponible() ? { 'loc_Lista@odata.bind': ref('loc_listatodos', t.listaId ?? null) } : {}),
 })
 
 function aVista(f: Fila): Vista {

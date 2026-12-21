@@ -4,7 +4,7 @@
  * Los gastos fijos entran solos en la previsión de caja cada mes.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, ExternalLink, HandCoins, ImageOff, Plus, Receipt, RotateCcw, Search, Trash2, Repeat } from 'lucide-react'
+import { Camera, Check, ExternalLink, HandCoins, ImageOff, Plus, Receipt, RotateCcw, Search, Trash2, Repeat, Users, X } from 'lucide-react'
 import { useApp } from '../../store'
 import { useCrm } from '../../crm/contexto'
 import { Avatar, Campo, Modal, SelectMiembro, SelectProyecto, Vacio, confirmar } from '../../ui/basicos'
@@ -14,6 +14,7 @@ import { hoy } from '../../domain/fechas'
 import { useGestion } from '../store'
 import { useGestoria } from '../../gestoria/store'
 import { baseDesdeTotal, cuotaIrpf, cuotaIva, totalDesdeBase } from '../calculos'
+import { REPARTO_SOCIOS, repartirGasto, repartoTotal } from '../reparto'
 import type { CategoriaGasto, EstadoGasto, Gasto, MetodoPagoGasto } from '../types'
 import { CATEGORIA_GASTO, ESTADO_GASTO, METODO_PAGO_GASTO, TIPOS_IVA, TONO_ESTADO_GASTO, opcionesDe } from '../types'
 
@@ -36,8 +37,12 @@ const pasaFiltro = (g: Gasto, f: Filtro) =>
 export function Gastos() {
   const { datos, guardarGasto, borrar, cargarFoto } = useGestion()
   const { datos: crm } = useCrm()
-  const { miembro } = useApp()
+  const { miembro, datos: app } = useApp()
   const [filtro, setFiltro] = useState<Filtro>('todos')
+  const [periodo, setPeriodo] = useState<Periodo>('mes')
+  /** Persona elegida en el reparto: la lista enseña solo sus gastos y lo que le toca de cada uno. */
+  const [persona, setPersona] = useState<string | null>(null)
+  const parteDe = (g: Gasto, id: string) => repartirGasto(g, app.miembros).find(p => p.miembroId === id)?.importe ?? 0
   const [categoria, setCategoria] = useState<CategoriaGasto | ''>('')
   const [texto, setTexto] = useState('')
   const [editando, setEditando] = useState<Gasto | Partial<Gasto> | null>(null)
@@ -51,9 +56,10 @@ export function Gastos() {
       .filter(g => pasaFiltro(g, filtro))
       .filter(g => !categoria || g.categoria === categoria)
       .filter(g => !q || normalizar(`${g.concepto} ${g.no} ${g.noFactura} ${proveedor(g.proveedorId)} ${g.notas}`).includes(q))
+      .filter(g => !persona || parteDe(g, persona) > 0)
       .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.no.localeCompare(a.no))
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [datos.gastos, filtro, categoria, texto, crm.cuentas])
+  }, [datos.gastos, filtro, categoria, texto, crm.cuentas, persona, app.miembros])
 
   const mes = hoy().slice(0, 7)
   const delMes = datos.gastos.filter(g => g.fecha.startsWith(mes))
@@ -61,7 +67,12 @@ export function Gastos() {
   const pendientes = datos.gastos.filter(g => g.estado === 'pendiente')
   const reembolsos = datos.gastos.filter(g => g.estado === 'reembolsar')
   const fijos = datos.gastos.filter(g => g.recurrente)
-  const totalVisible = suma(visibles)
+  const totalVisible = persona ? visibles.reduce((s, g) => s + parteDe(g, persona), 0) : suma(visibles)
+  const anio = hoy().slice(0, 4)
+  const delPeriodo = periodo === 'mes' ? delMes : periodo === 'fijos' ? fijosDelMes(datos.gastos) : periodo === 'anio' ? datos.gastos.filter(g => g.fecha.startsWith(anio)) : datos.gastos
+  const reparto = repartoTotal(delPeriodo, app.miembros)
+  const totalReparto = suma(delPeriodo)
+  const elegida = persona ? app.miembros.find(m => m.id === persona) : undefined
 
   const opcCategoria: Opcion[] = [{ valor: '', etiqueta: 'Todas las categorías' }, ...opcionesDe(CATEGORIA_GASTO)]
 
@@ -107,7 +118,37 @@ export function Gastos() {
         </div>
       </div>
 
+      <div className="tarjeta ges-reparto anim-aparecer">
+        <div className="ges-reparto-cab">
+          <div>
+            <h3><Users size={16} /> Lo que paga cada uno</h3>
+            <div className="sub">Cada gasto se reparte {REPARTO_SOCIOS.map(s => `${s.nombre} ${String(s.porcentaje).replace('.', ',')} %`).join(' · ')}, salvo la parte que alguien paga él solo (la licencia de Juan Ángel). Pulsa una persona para ver sus gastos.</div>
+          </div>
+          <div className="btn-grupo" role="tablist" aria-label="Periodo del reparto">
+            {PERIODOS.map(p => <button key={p.valor} className={periodo === p.valor ? 'activo' : ''} onClick={() => setPeriodo(p.valor)} role="tab" aria-selected={periodo === p.valor}>{p.etiqueta}</button>)}
+          </div>
+        </div>
+        <div className="ges-reparto-filas">
+          {reparto.map(r => {
+            const m = r.miembroId ? app.miembros.find(x => x.id === r.miembroId) : undefined
+            const pct = totalReparto ? r.importe / totalReparto * 100 : 0
+            return (
+              <button key={r.miembroId ?? r.nombre} className={`ges-reparto-fila ${persona && persona === r.miembroId ? 'activa' : ''}`} disabled={!r.miembroId}
+                onClick={() => setPersona(p => (p === r.miembroId ? null : r.miembroId))} title={r.miembroId ? `Ver los gastos de ${r.nombre}` : 'No está dado de alta como miembro'}>
+                {m ? <Avatar miembro={m} tamano="pequeno" /> : <Avatar miembro={null} tamano="pequeno" />}
+                <span className="nombre">{r.nombre.split(' ')[0]}</span>
+                <span className="barra"><span style={{ width: `${Math.min(100, pct)}%`, background: m?.color }} /></span>
+                <span className="pct">{pct.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</span>
+                <b className="ges-total">{eur(r.importe)}</b>
+              </button>
+            )
+          })}
+        </div>
+        <div className="ges-reparto-pie">Total {PERIODOS.find(p => p.valor === periodo)!.etiqueta.toLowerCase()}: <b>{eur(totalReparto)}</b></div>
+      </div>
+
       <div className="ges-herramientas">
+        {elegida && <button className="chip ges-chip-persona" onClick={() => setPersona(null)} title="Quitar el filtro">Gastos de {elegida.nombre.split(' ')[0]} <X size={13} /></button>}
         <div className="btn-grupo" role="tablist" aria-label="Filtrar gastos">
           {FILTROS.map(f => <button key={f.valor} className={filtro === f.valor ? 'activo' : ''} onClick={() => setFiltro(f.valor)} role="tab" aria-selected={filtro === f.valor}>{f.etiqueta}</button>)}
         </div>
@@ -128,8 +169,9 @@ export function Gastos() {
                   <th>Fecha</th>
                   <th>Categoría</th>
                   <th>Pagó</th>
+                  <th>Reparto</th>
                   <th>Estado</th>
-                  <th className="num">Total</th>
+                  <th className="num">{elegida ? `Le toca a ${elegida.nombre.split(' ')[0]}` : 'Total'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -151,15 +193,16 @@ export function Gastos() {
                       <td>{fecha(g.fecha)}</td>
                       <td>{CATEGORIA_GASTO[g.categoria]}</td>
                       <td>{m ? <span className="crm-persona"><Avatar miembro={m} tamano="pequeno" />{m.nombre.split(' ')[0]}</span> : <span className="crm-apagado">Locodea</span>}</td>
+                      <td><TextoReparto g={g} /></td>
                       <td><span className={`chip pequeno punto ${TONO_ESTADO_GASTO[g.estado]}`}>{ESTADO_GASTO[g.estado]}</span></td>
-                      <td className="num ges-total">{eur(g.total)}</td>
+                      <td className="num ges-total">{elegida ? <>{eur(parteDe(g, elegida.id))}<small className="ges-de"> de {eur(g.total)}</small></> : eur(g.total)}</td>
                     </tr>
                   )
                 })}
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={6} style={{ color: 'var(--texto-3)', fontSize: 12.5 }}>{visibles.length} {visibles.length === 1 ? 'gasto' : 'gastos'}</td>
+                  <td colSpan={7} style={{ color: 'var(--texto-3)', fontSize: 12.5 }}>{visibles.length} {visibles.length === 1 ? 'gasto' : 'gastos'}</td>
                   <td className="num ges-total"><b>{eur(totalVisible)}</b></td>
                 </tr>
               </tfoot>
@@ -171,6 +214,39 @@ export function Gastos() {
       {editando && <ModalGasto inicial={editando} onCerrar={() => setEditando(null)} onGuardar={async g => { await guardarGasto(g); setEditando(null) }} onBorrar={eliminar} onEstado={cambiarEstado} onVerFoto={setFoto} />}
       {foto && <Modal titulo="Ticket" onCerrar={() => setFoto(null)} ancho><img className="ges-foto-grande" src={foto} alt="Ticket" /></Modal>}
     </div>
+  )
+}
+
+type Periodo = 'mes' | 'fijos' | 'anio' | 'todo'
+const PERIODOS: { valor: Periodo; etiqueta: string }[] = [
+  { valor: 'mes', etiqueta: 'Este mes' },
+  { valor: 'fijos', etiqueta: 'Fijos al mes' },
+  { valor: 'anio', etiqueta: 'Este año' },
+  { valor: 'todo', etiqueta: 'Todo' },
+]
+
+/** Un cargo por cada gasto fijo: el último apuntado de cada concepto (cada mes se apunta uno nuevo). */
+function fijosDelMes(gastos: Gasto[]): Gasto[] {
+  const ultimo = new Map<string, Gasto>()
+  for (const g of gastos.filter(x => x.recurrente)) {
+    const clave = normalizar(g.concepto)
+    const ya = ultimo.get(clave)
+    if (!ya || g.fecha > ya.fecha) ultimo.set(clave, g)
+  }
+  return [...ultimo.values()]
+}
+
+/** «Socios» o «7,28 € Juan Ángel + socios» en la fila de la tabla. */
+function TextoReparto({ g }: { g: Gasto }) {
+  const { miembro } = useApp()
+  if (!g.aCargoDeId) return <span className="crm-apagado">Socios</span>
+  const m = miembro(g.aCargoDeId)
+  const nombre = m?.nombre.split(' ')[0] ?? 'Miembro'
+  const todo = !g.importeACargo || g.importeACargo >= g.total
+  return (
+    <span className="crm-persona" title={todo ? `Lo paga ${nombre} entero` : `${eur(g.importeACargo!)} los paga ${nombre}; el resto, los socios`}>
+      {m && <Avatar miembro={m} tamano="pequeno" />}{todo ? `Solo ${nombre}` : `${eur(g.importeACargo!)} ${nombre} + socios`}
+    </span>
   )
 }
 
@@ -226,6 +302,7 @@ function ModalGasto({ inicial, onCerrar, onGuardar, onBorrar, onEstado, onVerFot
 }) {
   const { yoId, cargarFoto } = useGestion()
   const { datos: crm } = useCrm()
+  const { datos: app } = useApp()
   const gestoria = useGestoria()
   const [g, setG] = useState<Gasto>({ ...nuevoGasto(yoId), ...inicial } as Gasto)
   // periodo cerrado: si el 303 del trimestre del gasto ya está presentado, sus importes no se tocan
@@ -321,6 +398,16 @@ function ModalGasto({ inicial, onCerrar, onGuardar, onBorrar, onEstado, onVerFot
           <Campo label="Lo pagó"><SelectMiembro valor={g.pagadorId} onCambio={id => set({ pagadorId: id })} textoNadie="Locodea (cuenta de empresa)" /></Campo>
           <Campo label="Proyecto"><SelectProyecto valor={g.proyectoId} onCambio={id => set({ proyectoId: id })} /></Campo>
         </div>
+
+        <div className="fila-campos">
+          <Campo label="A cargo de">
+            <SelectMiembro valor={g.aCargoDeId ?? null} onCambio={id => set({ aCargoDeId: id, importeACargo: id ? g.importeACargo ?? null : null })} textoNadie="Socios (51 · 24,5 · 24,5 %)" />
+          </Campo>
+          {g.aCargoDeId && <Campo label="Importe que paga él">
+            <input type="number" min={0} step={0.01} value={g.importeACargo ?? ''} onChange={e => set({ importeACargo: e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0) })} placeholder={`Todo (${eur(g.total)})`} />
+          </Campo>}
+        </div>
+        {g.total > 0 && <div className="calculado ges-reparto-linea">Reparto: {repartirGasto(g, app.miembros).map(p => `${p.nombre.split(' ')[0]} ${eur(p.importe)}`).join(' · ')}</div>}
 
         <div className="fila-campos">
           <label className="ges-check"><input type="checkbox" checked={g.recurrente} onChange={e => set({ recurrente: e.target.checked })} /> Gasto fijo mensual</label>

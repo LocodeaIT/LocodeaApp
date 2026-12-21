@@ -25,7 +25,7 @@ export function generarSemillaGestion(): GestionInstantanea {
   })
 
   const gastos: Gasto[] = [
-    gasto('g1', 1, 'Microsoft 365 Business Standard · 4 usuarios', -22, 50.4, 21, 'software', 'pagado', 'tarjeta', null, { recurrente: true, diaCargo: 3, proveedorId: 'a11', noFactura: 'E0200987123' }),
+    gasto('g1', 1, 'Microsoft 365 Business Standard · 4 usuarios', -22, 50.4, 21, 'software', 'pagado', 'tarjeta', null, { recurrente: true, diaCargo: 3, proveedorId: 'a11', noFactura: 'E0200987123', aCargoDeId: 'm-juanangel', importeACargo: 7.28, notas: 'Incluye la licencia de Juan Ángel (7,28 €), que paga él.' }),
     gasto('g2', 2, 'Servidor n8n · Hetzner CX32', -20, 24, 21, 'hosting', 'pagado', 'tarjeta', null, { recurrente: true, diaCargo: 1, proveedorId: 'a12' }),
     gasto('g3', 3, 'Claude Max · equipo', -18, 180, 21, 'software', 'pagado', 'tarjeta', null, { recurrente: true, diaCargo: 15 }),
     gasto('g4', 4, 'Gestoría · cuota mensual', -12, 120, 21, 'asesoria', 'pendiente', 'domiciliacion', null, { recurrente: true, diaCargo: 5, irpf: 15 }),

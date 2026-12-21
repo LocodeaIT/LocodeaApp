@@ -39,11 +39,13 @@ const PantallaMarketing = lazy(() => import('./marketing/screens/PantallaMarketi
 import { useMarketing } from './marketing/store'
 import { faltaPara } from './marketing/calendario'
 const PantallaTarifas = lazy(() => import('./tarifas/screens/PantallaTarifas'))
+const PantallaPortfolio = lazy(() => import('./portfolio/PantallaPortfolio'))
 const Contenido = lazy(() => import('./screens/Contenido'))
 const SkillsIA = lazy(() => import('./screens/SkillsIA'))
 import Login from './screens/Login'
 import { DetalleTarea } from './screens/DetalleTarea'
 import { MiDiaFlotante } from './screens/MiDia'
+import { SeccionNav, agruparPorSeccion } from './ui/SeccionNav'
 
 const NAV: { id: Pantalla; nombre: string; icono: typeof Home; seccion?: string }[] = [
   { id: 'inicio', nombre: 'Inicio', icono: Home },
@@ -94,7 +96,7 @@ export default function App() {
   if (!yo) return <Login />
 
   const pantallaActiva: Pantalla = pantalla === 'midia' ? 'inicio' : pantalla
-  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' || esMarketing(pantallaActiva) ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
+  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' || pantallaActiva === 'portfolio' || esMarketing(pantallaActiva) ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
   const migas = migasDe(pantallaActiva)
 
   return (
@@ -109,14 +111,15 @@ export default function App() {
         </div>
 
         <nav className="nav">
-          {NAV.map(n => (
-            <div key={n.id}>
-              {n.seccion && <div className="nav-seccion">{n.seccion}</div>}
-              <button className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={() => setPantalla(n.id)} title={n.nombre}>
-                <n.icono size={18} /><span>{n.nombre}</span>
-                {!!contadores[n.id] && <span className={`contador ${n.id === 'tareas' ? 'gris' : ''}`}>{contadores[n.id]}</span>}
-              </button>
-            </div>
+          {agruparPorSeccion(NAV).map(g => (
+            <SeccionNav key={g.seccion || 'inicio'} nombre={g.seccion}>
+              {g.items.map(n => (
+                <button key={n.id} className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={() => setPantalla(n.id)} title={n.nombre}>
+                  <n.icono size={18} /><span>{n.nombre}</span>
+                  {!!contadores[n.id] && <span className={`contador ${n.id === 'tareas' ? 'gris' : ''}`}>{contadores[n.id]}</span>}
+                </button>
+              ))}
+            </SeccionNav>
           ))}
           <NavCrm pantallaActiva={pantallaActiva} />
           <NavGestion pantallaActiva={pantallaActiva} />
@@ -163,7 +166,7 @@ export default function App() {
 
         <main className="contenido" key={pantallaActiva}>
           <Suspense fallback={<div className="carga"><div className="spinner" /></div>}>
-            {Pantalla ? <Pantalla abrirTarea={setTareaAbierta} /> : esPantallaGestion(pantallaActiva) ? <PantallaGestion /> : esPantallaGestoria(pantallaActiva) ? <PantallaGestoria /> : esPantallaBoveda(pantallaActiva) ? <PantallaBoveda /> : pantallaActiva === 'propuestas' ? <PantallaPropuestas /> : esMarketing(pantallaActiva) ? <PantallaMarketing pestana={PESTANA_MARKETING[pantallaActiva]} /> : pantallaActiva === 'tarifas' ? <PantallaTarifas /> : <PantallaCrm />}
+            {Pantalla ? <Pantalla abrirTarea={setTareaAbierta} /> : esPantallaGestion(pantallaActiva) ? <PantallaGestion /> : esPantallaGestoria(pantallaActiva) ? <PantallaGestoria /> : esPantallaBoveda(pantallaActiva) ? <PantallaBoveda /> : pantallaActiva === 'propuestas' ? <PantallaPropuestas /> : esMarketing(pantallaActiva) ? <PantallaMarketing pestana={PESTANA_MARKETING[pantallaActiva]} /> : pantallaActiva === 'tarifas' ? <PantallaTarifas /> : pantallaActiva === 'portfolio' ? <PantallaPortfolio /> : <PantallaCrm />}
           </Suspense>
         </main>
       </div>

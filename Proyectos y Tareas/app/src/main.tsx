@@ -52,7 +52,7 @@ if (demo) {
   avisarModoDemostracion()
 } else {
   // Restos de la etapa en la que los datos vivían en el navegador.
-  for (const clave of ['locodea.objetivos.v1', 'locodea.objetivos.v2', 'locodea.objetivos.v3', 'locodea.demo.v1', 'locodea.crm.demo.v1', 'locodea.gestion.demo.v1', 'locodea.gestoria.demo.v1', 'locodea.boveda.demo.v1', 'locodea.propuestas.demo.v1', 'locodea.propuestas.adjuntos.demo.v1', 'locodea.tarifas.demo.v1', 'locodea.marketing.demo.v1', 'locodea.gestion.saldo']) {
+  for (const clave of ['locodea.objetivos.v1', 'locodea.objetivos.v2', 'locodea.objetivos.v3', 'locodea.demo.v1', 'locodea.crm.demo.v1', 'locodea.gestion.demo.v1', 'locodea.gestoria.demo.v1', 'locodea.boveda.demo.v1', 'locodea.propuestas.demo.v1', 'locodea.propuestas.adjuntos.demo.v1', 'locodea.tarifas.demo.v1', 'locodea.marketing.demo.v1', 'locodea.portfolio.demo.v1', 'locodea.listas.demo.v1', 'locodea.gestion.saldo']) {
     try { localStorage.removeItem(clave) } catch { /* modo privado o sin permisos */ }
   }
 }

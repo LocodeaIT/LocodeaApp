@@ -11,6 +11,7 @@ import { useApp } from '../store'
 import { useGestoria } from './store'
 import type { PantallaGestoria } from './navegacion'
 
+import { SeccionNav } from '../ui/SeccionNav'
 const NAV: { id: PantallaGestoria; nombre: string; icono: LucideIcon; seccion?: string }[] = [
   { id: 'gestoria-panel', nombre: 'Panel y calendario', icono: LayoutDashboard, seccion: 'Gestoría' },
   { id: 'gestoria-revision', nombre: 'Revisión', icono: ClipboardCheck },
@@ -36,15 +37,14 @@ export function NavGestoria({ pantallaActiva }: { pantallaActiva: string }) {
   const contador: Partial<Record<PantallaGestoria, number>> = { 'gestoria-verifactu': rechazados }
   return (
     <div className="gestoria-nav">
+      <SeccionNav nombre="Gestoría" etiqueta={g.acceso === 'lectura' ? 'Gestoría · lectura' : undefined}>
       {NAV.map(n => (
-        <div key={n.id}>
-          {n.seccion && <div className="nav-seccion">{n.seccion}{g.acceso === 'lectura' ? ' · lectura' : ''}</div>}
-          <button className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={() => setPantalla(n.id)} title={n.nombre}>
+          <button key={n.id} className={`nav-item ${pantallaActiva === n.id ? 'activo' : ''}`} onClick={() => setPantalla(n.id)} title={n.nombre}>
             <n.icono size={18} /><span>{n.nombre}</span>
             {!!contador[n.id] && <span className="contador">{contador[n.id]}</span>}
           </button>
-        </div>
       ))}
+      </SeccionNav>
     </div>
   )
 }

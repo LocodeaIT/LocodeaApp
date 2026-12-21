@@ -86,7 +86,8 @@ const gastos: Tabla<'gastos'> = {
     diaCargo: num(f.loc_diacargo) || 1, deducible: f.loc_deducible !== false, facturaCompleta: f.loc_facturacompleta !== false,
     deducibleIs: f.loc_deducibleis !== false, noFactura: txt(f.loc_nofactura), enlace: txt(f.loc_enlace),
     foto: txt(f.loc_foto), tieneFoto: !!f.loc_foto || conFoto.has(f.loc_gastoid), notas: txt(f.loc_notas), proveedorId: f._loc_proveedor_value ?? null, proyectoId: f._loc_proyecto_value ?? null,
-    pagadorId: f._loc_pagador_value ?? null, facturaCompraId: f._loc_facturacompra_value ?? null,
+    pagadorId: f._loc_pagador_value ?? null, facturaCompraId: f._loc_facturacompra_value ?? null, aCargoDeId: f._loc_acargode_value ?? null,
+    importeACargo: f.loc_importeacargo === undefined || f.loc_importeacargo === null ? null : num(f.loc_importeacargo),
   }),
   escribir: g => ({
     loc_numero: g.no, loc_concepto: g.concepto.slice(0, 300), loc_fecha: fechaONulo(g.fecha), loc_base: num(g.base), loc_iva: num(g.iva),
@@ -98,6 +99,8 @@ const gastos: Tabla<'gastos'> = {
     ...(g.foto || !g.tieneFoto ? { loc_foto: g.foto || null } : {}),
     'loc_Proveedor@odata.bind': ref('loc_cuentas', g.proveedorId), 'loc_Proyecto@odata.bind': ref('loc_proyectos', g.proyectoId),
     'loc_Pagador@odata.bind': ref('loc_miembros', g.pagadorId), 'loc_FacturaCompra@odata.bind': ref('loc_facturacompras', g.facturaCompraId),
+    // la columna llegó después (scripts/listas-portfolio-esquema.mjs): sin ella no se manda, para no romper el guardado
+    ...(hayACargoDe ? { 'loc_ACargoDe@odata.bind': ref('loc_miembros', g.aCargoDeId ?? null), loc_importeacargo: g.aCargoDeId && g.importeACargo ? num(g.importeACargo) : null } : {}),
   }),
 }
 
@@ -116,6 +119,9 @@ const documentos: Tabla<'documentos'> = {
 }
 
 const TABLAS: { [K in ColGestion]: Tabla<K> } = { gastos, documentos }
+
+/** Si el entorno ya tiene loc_gasto.loc_acargode (reparto de gastos). Se averigua al cargar. */
+let hayACargoDe = false
 
 // ─────────────────────────────────────────────── repositorio
 
@@ -138,7 +144,13 @@ export const gestionRepoDataverse: GestionRepositorio = {
     const ids = await Loc_gastosService.getAll({ top: TOPE, select: ['loc_gastoid'], filter: 'loc_foto ne null' }).then(r => comprobar(r, 'leer qué gastos tienen foto'))
     conFoto.clear()
     for (const f of lista(ids)) conFoto.add(f.loc_gastoid)
-    const filas = await Promise.all(COLECCIONES_GESTION.map(c => TABLAS[c].servicio.getAll(c === 'gastos' ? { top: TOPE, select: COLUMNAS_GASTO } : { top: TOPE }).then(r => comprobar(r, `leer ${c}`))))
+    const leerGastos = async () => {
+      const r = await Loc_gastosService.getAll({ top: TOPE, select: [...COLUMNAS_GASTO, '_loc_acargode_value', 'loc_importeacargo'] }).catch(e => ({ success: false, error: e }))
+      if (r && (r as Resultado).success !== false) { hayACargoDe = true; return r }
+      hayACargoDe = false
+      return Loc_gastosService.getAll({ top: TOPE, select: COLUMNAS_GASTO })
+    }
+    const filas = await Promise.all(COLECCIONES_GESTION.map(c => (c === 'gastos' ? leerGastos() : TABLAS[c].servicio.getAll({ top: TOPE })).then(r => comprobar(r as Resultado, `leer ${c}`))))
     const d = Object.fromEntries(COLECCIONES_GESTION.map((c, i) => [c, lista(filas[i]).map(f => TABLAS[c].leer(f))])) as unknown as GestionInstantanea
     for (const c of COLECCIONES_GESTION) conocidos.set(c, new Set((d[c] as RegistroGestion[]).map(o => o.id)))
     return d

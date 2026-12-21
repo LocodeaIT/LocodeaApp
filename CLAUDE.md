@@ -135,6 +135,19 @@ pushear a continuación, antes de dar la tarea por terminada.
   PDF desde el diálogo de impresión. El soporte y mantenimiento no es una
   línea ni suma al total: si en la calculadora se marca «Incluir», el
   presupuesto lo ofrece como opcional con «Sí / No» para firmar.
+- Menú lateral: cada apartado (Equipo, CRM, Finanzas…) se pliega pulsando su
+  título (`ui/SeccionNav.tsx`, se recuerda en localStorage).
+- Listas del To Do (`todo/listas.ts`, Mi día): listas propias que se comparten
+  con otros miembros (`loc_listatodo`, ids en `loc_compartidacon`); la tarea
+  enlaza su lista con `loc_tarea.loc_lista`. Reparto de gastos
+  (`gestion/reparto.ts`, con pruebas): 51 % Jesús, 24,5 % Alejandro, 24,5 % Marco,
+  salvo la parte «a cargo de» un miembro (`loc_gasto.loc_acargode` +
+  `loc_importeacargo`; la licencia de Juan Ángel en la factura de Microsoft 365).
+  Portfolio (`portfolio/`, Catálogo › Portfolio): `loc_portfolio` con enlaces a
+  documentación y vídeos. Esquema con `node scripts/listas-portfolio-esquema.mjs`
+  y después `npx pa app add data-source` de `loc_listatodo` y `loc_portfolio`.
+  Mientras no estén, la app sigue funcionando: las columnas nuevas no se mandan
+  y las pantallas lo dicen.
 - Los scripts de Dataverse llaman al CLI con `npx -y @microsoft/dataverse`; en
   Windows conviene `$env:DATAVERSE_CLI=<ruta a bin/dataverse.js>` para que
   los `&` de las consultas OData no pasen por cmd.

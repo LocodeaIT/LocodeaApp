@@ -126,6 +126,15 @@ a { color: var(--accent-text); text-decoration: none; }
 .nav-item .contador:not(.gris) { background: var(--bronze); color: var(--on-accent); }
 .nav-seccion { font-size: 10.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 20px 14px 6px; white-space: nowrap; }
 .app.plegada .nav-item span, .app.plegada .nav-seccion { display: none; }
+.nav-seccion-boton { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; border-radius: 6px; transition: color var(--rapido); }
+.nav-seccion-boton:hover { color: var(--texto-2, currentColor); }
+.nav-seccion-boton span { flex: 1; }
+.nav-seccion-chev { flex: none; opacity: 0; transition: transform var(--rapido), opacity var(--rapido); }
+.nav-seccion-boton:hover .nav-seccion-chev, .nav-seccion-boton:focus-visible .nav-seccion-chev, .nav-grupo.plegado .nav-seccion-chev { opacity: 1; }
+.nav-grupo.plegado .nav-seccion-chev { transform: rotate(-90deg); }
+/* plegado: solo queda a la vista la pantalla abierta; con el menú estrecho se ve todo */
+.nav-grupo.plegado .nav-item:not(.activo) { display: none; }
+.app.plegada .nav-grupo.plegado .nav-item { display: flex; }
 .app.plegada .nav-item { justify-content: center; padding: 0; }
 .app.plegada .nav-item .contador { display: block; position: absolute; top: 3px; right: 6px; padding: 0 4px; min-width: 14px; font-size: 9px; }
 
@@ -181,6 +190,7 @@ a { color: var(--accent-text); text-decoration: none; }
   .app { --barra-lateral: 76px; }
   .app .nav-item span, .app .nav-seccion, .app .wordmark small, .app .yo-texto, .app .yo-chev { display: none; }
   .app .nav-item { justify-content: center; padding: 0; }
+  .app .nav-grupo.plegado .nav-item { display: flex; }
   .buscador { width: auto; flex: 1; max-width: none; }
   .migas { display: none; }
   .pagina { padding: 22px 16px 48px; }

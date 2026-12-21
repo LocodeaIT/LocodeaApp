@@ -1,0 +1,36 @@
+/* Portfolio (Catálogo › Portfolio) */
+.pf-herramientas { align-items: center; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pf-chips .chip { cursor: pointer; border: 0; }
+.pf-cuenta { margin-left: auto; color: var(--texto-3); font-size: 12.5px; white-space: nowrap; }
+.pf-cargando { display: flex; align-items: center; gap: 12px; padding: 24px; color: var(--texto-3); }
+
+.pf-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.pf-tarjeta { display: flex; flex-direction: column; padding: 0; overflow: hidden; cursor: pointer; transition: box-shadow var(--rapido), transform var(--rapido); }
+.pf-tarjeta:hover { transform: translateY(-2px); box-shadow: var(--shadow-3); }
+.pf-portada { position: relative; aspect-ratio: 16 / 9; background: var(--sand-2); display: grid; place-items: center; overflow: hidden; }
+.pf-portada img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-iniciales { font-size: 34px; font-weight: 600; letter-spacing: .04em; color: var(--faint); }
+.pf-destacado { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--acento); box-shadow: var(--shadow-1, 0 1px 3px rgba(0,0,0,.15)); }
+.pf-cuerpo { padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.pf-cuerpo small { color: var(--texto-3); font-size: 12px; }
+.pf-cuerpo h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.pf-cuerpo p { margin: 0; color: var(--texto-2); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pf-tecnologias { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.pf-enlaces { display: flex; flex-direction: column; border-top: 1px solid var(--ring); padding: 6px 8px 8px; }
+.pf-enlaces a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 13px; }
+.pf-enlaces a span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-enlaces a:hover { background: var(--sand-2); }
+.pf-enlaces a svg:last-child { color: var(--faint); }
+
+.pf-ficha-portada { display: flex; gap: 14px; align-items: flex-start; }
+.pf-ficha-portada img, .pf-ficha-portada .marco { width: 200px; aspect-ratio: 16 / 9; border-radius: var(--r-14); object-fit: cover; }
+.pf-ficha-portada .marco { display: grid; place-items: center; background: var(--sand-2); color: var(--faint); border: 1.5px dashed var(--ink-20); }
+.pf-ficha-portada .acciones { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.formulario .pf-tec-nueva, .pf-tec-nueva { width: 110px; height: 24px; min-height: 0; border-radius: var(--pill); border: 1px dashed var(--ink-20); padding: 0 10px; font: inherit; font-size: 12px; background: transparent; }
+.pf-lista-enlaces { display: flex; flex-direction: column; gap: 6px; }
+.pf-enlace-fila { display: flex; align-items: center; gap: 8px; }
+.pf-enlace-fila > svg { flex: none; color: var(--muted); }
+.pf-enlace-fila input { flex: 1; min-width: 0; }
+.pf-ayuda { color: var(--texto-3); font-size: 12px; }
+@media (max-width: 640px) { .pf-ficha-portada { flex-direction: column; } .pf-cuenta { margin-left: 0; } }

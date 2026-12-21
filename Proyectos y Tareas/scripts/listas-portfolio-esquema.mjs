@@ -5,8 +5,10 @@
  *   - loc_listatodo: listas propias del To Do (Mi día) con su dueño y con qué
  *     miembros se comparten (JSON de ids en loc_compartidacon). Las tareas
  *     enlazan su lista con loc_tarea.loc_lista.
- *   - loc_gasto.loc_acargode: miembro que paga él solo el gasto (la licencia de
- *     Juan Ángel). Vacío = se reparte entre los socios (51 / 24,5 / 24,5).
+ *   - loc_gasto.loc_acargode + loc_importeacargo: miembro que paga una parte del
+ *     gasto él solo (la licencia de Juan Ángel dentro de la factura de
+ *     Microsoft 365) y cuánto; vacío el importe = todo. El resto se reparte
+ *     entre los socios (51 / 24,5 / 24,5).
  *   - loc_portfolio: proyectos hechos para enseñar (menú Catálogo › Portfolio),
  *     con resumen, tecnologías, portada y enlaces a documentación y vídeos
  *     (JSON en loc_enlaces).
@@ -127,8 +129,8 @@ const TABLAS = [
   },
 ]
 
-/** Columnas nuevas en tablas que ya existen. */
-const COLUMNAS_EXISTENTES = []
+/** Columnas nuevas en tablas que ya existen: [esquema de la tabla, columna]. */
+const COLUMNAS_EXISTENTES = [['loc_gasto', decimal('loc_ImporteACargo', 'Importe a cargo de')]]
 
 /** [tabla que referencia, columna, tabla referenciada, nombre visible]. Sin borrado en cascada. */
 const BUSQUEDAS = [
@@ -190,6 +192,53 @@ async function asegurarBusqueda([origen, esquema, destino, nombre]) {
   log(`+ relación ${relacion}`)
 }
 
+/** Profundidad del privilegio en roleprivileges → nombre que espera AddPrivilegesRole. */
+const PROFUNDIDAD = { 1: 'Basic', 2: 'Local', 4: 'Deep', 8: 'Global' }
+
+/**
+ * Como en gestoria-esquema.mjs: copia a las tablas nuevas los privilegios que
+ * cada rol propio tiene sobre loc_tarea, con la misma profundidad, para que el
+ * equipo vea las listas compartidas y el portfolio de los demás. Los
+ * administradores del sistema ya lo tienen todo.
+ */
+async function copiarPrivilegios(nuevas, sufijo = 'loc_tarea') {
+  const modelo = (await peticion(`privileges?$select=privilegeid,name&$filter=endswith(name,%27${sufijo}%27)`))?.value ?? []
+  if (!modelo.length) { log(`(sin privilegios de ${sufijo}: nada que copiar)`); return }
+  const verbo = p => p.name.slice(3, p.name.length - sufijo.length)
+  const porRol = new Map()
+  for (const p of modelo) {
+    const filas = (await peticion(`roleprivilegescollection?$select=roleid,privilegedepthmask&$filter=privilegeid%20eq%20${p.privilegeid}`))?.value ?? []
+    for (const f of filas) {
+      const l = porRol.get(f.roleid) ?? []
+      l.push({ verbo: verbo(p), profundidad: PROFUNDIDAD[f.privilegedepthmask] ?? 'Global' })
+      porRol.set(f.roleid, l)
+    }
+  }
+  for (const [rol, privilegios] of porRol) {
+    const r = await peticion(`roles(${rol})?$select=name,ismanaged`)
+    if (r.ismanaged || /administrador del sistema|system administrator|personalizador|system customizer/i.test(r.name)) continue
+    const anadir = []
+    for (const tabla of nuevas) {
+      for (const { verbo: v, profundidad } of privilegios) {
+        const pr = (await peticion(`privileges?$select=privilegeid&$filter=name%20eq%20%27prv${v}${tabla}%27`))?.value?.[0]
+        if (pr) anadir.push({ PrivilegeId: pr.privilegeid, Depth: profundidad })
+      }
+    }
+    if (!anadir.length) continue
+    faltan.push(`privilegios del rol «${r.name}» (${anadir.length})`)
+    if (SIMULAR) continue
+    try {
+      await peticion(`roles(${rol})/Microsoft.Dynamics.CRM.AddPrivilegesRole`, {
+        metodo: 'POST',
+        cuerpo: { Privileges: anadir.map(x => ({ '@odata.type': 'Microsoft.Dynamics.CRM.RolePrivilege', PrivilegeId: x.PrivilegeId, Depth: x.Depth })) },
+      })
+      log(`+ privilegios del rol «${r.name}» sobre ${nuevas.length} tablas`)
+    } catch (e) {
+      log(`! no se pudieron dar privilegios al rol «${r.name}»: ${e.message.slice(0, 200)}`)
+    }
+  }
+}
+
 try {
   log(`Solución: ${SOLUCION}${ENTORNO ? ` · entorno ${ENTORNO}` : ''}${SIMULAR ? ' · SIMULACIÓN' : ''}`)
   // sin «&» ni espacios en la ruta: en Windows, si la petición pasa por el shell, los rompe
@@ -200,6 +249,7 @@ try {
   const tablasFaltan = faltan.length > 0
   if (!SIMULAR || !tablasFaltan) {
     for (const t of TABLAS) for (const c of t.columnas) await asegurarColumna(t.esquema, c)
+    for (const [t, c] of COLUMNAS_EXISTENTES) await asegurarColumna(t, c)
     for (const b of BUSQUEDAS) await asegurarBusqueda(b)
   }
 
@@ -211,10 +261,11 @@ try {
         cuerpo: { ComponentId: meta.MetadataId, ComponentType: 1, SolutionUniqueName: SOLUCION, AddRequiredComponents: false, DoNotIncludeSubcomponents: false },
       })
     }
-    const entidades = TABLAS.map(t => `<entity>${t.esquema.toLowerCase()}</entity>`).join('')
+    const entidades = [...TABLAS.map(t => t.esquema), 'loc_tarea', 'loc_gasto'].map(e => `<entity>${e.toLowerCase()}</entity>`).join('')
     await peticion('PublishXml', { metodo: 'POST', cuerpo: { ParameterXml: `<importexportxml><entities>${entidades}</entities></importexportxml>` } })
     log('Personalizaciones publicadas.')
   }
+  if (!SIMULAR || !tablasFaltan) await copiarPrivilegios(TABLAS.map(t => t.esquema.toLowerCase()))
   log(faltan.length ? `${SIMULAR ? 'Faltan' : 'Creados'}: ${faltan.length} elementos.` : 'Todo estaba ya creado.')
 } catch (e) {
   console.error('\nERROR:', e.message)

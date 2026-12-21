@@ -59,6 +59,10 @@ export interface Gasto extends RegistroGestion {
   pagadorId: string | null
   /** Si el gasto es una factura de compra del CRM, se enlaza para no contarlo dos veces. */
   facturaCompraId: string | null
+  /** Miembro que paga él solo una parte del gasto (o todo). Vacío = todo se reparte entre los socios (ver reparto.ts). */
+  aCargoDeId?: string | null
+  /** Cuánto del total paga `aCargoDeId`; null = todo el gasto. */
+  importeACargo?: number | null
 }
 
 export interface DocumentoGestion extends RegistroGestion {

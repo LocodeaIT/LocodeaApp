@@ -217,6 +217,16 @@
           "entitySetName": "loc_tarifaprecios",
           "logicalName": "loc_tarifaprecio",
           "isHidden": false
+        },
+        "listasdetodo": {
+          "entitySetName": "loc_listatodos",
+          "logicalName": "loc_listatodo",
+          "isHidden": false
+        },
+        "portfolio": {
+          "entitySetName": "loc_portfolios",
+          "logicalName": "loc_portfolio",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""
