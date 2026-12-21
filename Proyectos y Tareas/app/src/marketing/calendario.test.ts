@@ -24,29 +24,31 @@ describe('hora de Madrid', () => {
     expect(desdeMadrid('2027-07-05', 10 * 60).toISOString()).toBe('2027-07-05T08:00:00.000Z')
     expect(desdeMadrid('2027-01-11', 8 * 60 + 30).toISOString()).toBe('2027-01-11T07:30:00.000Z')
   })
-  it('solo envía de lunes a jueves en las franjas', () => {
+  it('solo envía de lunes a viernes de 7:00 a 20:00', () => {
     expect(enVentana(new Date('2027-01-11T08:00:00Z'), REGLAS_DEFECTO)).toBe(true)
-    expect(enVentana(new Date('2027-01-11T12:00:00Z'), REGLAS_DEFECTO)).toBe(false) // 13:00
-    expect(enVentana(new Date('2027-01-15T08:00:00Z'), REGLAS_DEFECTO)).toBe(false) // viernes
+    expect(enVentana(new Date('2027-01-11T05:30:00Z'), REGLAS_DEFECTO)).toBe(false) // 6:30
+    expect(enVentana(new Date('2027-01-11T19:00:00Z'), REGLAS_DEFECTO)).toBe(false) // 20:00
+    expect(enVentana(new Date('2027-01-15T08:00:00Z'), REGLAS_DEFECTO)).toBe(true) // viernes
+    expect(enVentana(new Date('2027-01-16T08:00:00Z'), REGLAS_DEFECTO)).toBe(false) // sábado
   })
 })
 
 describe('reglas de ritmo', () => {
-  it('días hábiles saltan el fin de semana, el viernes y los festivos', () => {
-    expect(sumarDiasHabiles('2027-01-14', 1, REGLAS_DEFECTO)).toBe('2027-01-18')
-    expect(sumarDiasHabiles('2027-03-22', 3, REGLAS_DEFECTO)).toBe('2027-03-29') // 25 festivo, 26 viernes
+  it('días hábiles saltan el fin de semana y los festivos', () => {
+    expect(sumarDiasHabiles('2027-01-15', 1, REGLAS_DEFECTO)).toBe('2027-01-18')
+    expect(sumarDiasHabiles('2027-03-22', 3, REGLAS_DEFECTO)).toBe('2027-03-29') // 25 y 26 festivos
   })
   it('la rampa sube por semanas', () => {
-    expect(cupoDelDia('2027-01-11', '2027-01-11', REGLAS_DEFECTO)).toBe(5)
-    expect(cupoDelDia('2027-01-18', '2027-01-11', REGLAS_DEFECTO)).toBe(8)
-    expect(cupoDelDia('2027-03-01', '2027-01-11', REGLAS_DEFECTO)).toBe(20)
+    expect(cupoDelDia('2027-01-11', '2027-01-11', REGLAS_DEFECTO)).toBe(10)
+    expect(cupoDelDia('2027-01-18', '2027-01-11', REGLAS_DEFECTO)).toBe(20)
+    expect(cupoDelDia('2027-03-01', '2027-01-11', REGLAS_DEFECTO)).toBe(40)
     expect(cupoDelDia('2027-01-04', '2027-01-11', REGLAS_DEFECTO)).toBe(0)
   })
   it('la espera es estable y está dentro del rango', () => {
     const e = esperaDe('abc', REGLAS_DEFECTO)
     expect(e).toBe(esperaDe('abc', REGLAS_DEFECTO))
-    expect(e).toBeGreaterThanOrEqual(8)
-    expect(e).toBeLessThanOrEqual(15)
+    expect(e).toBeGreaterThanOrEqual(6)
+    expect(e).toBeLessThanOrEqual(12)
   })
 })
 
@@ -59,20 +61,20 @@ describe('planificar', () => {
     expect(p.horas.has('a1')).toBe(true)
     expect(p.horas.has('b1')).toBe(false)
   })
-  it('respeta la rampa: 5 primeros correos el primer día', () => {
-    const es = Array.from({ length: 8 }, (_, i) => empresa(`e${i}`))
+  it('respeta la rampa: 10 primeros correos el primer día', () => {
+    const es = Array.from({ length: 14 }, (_, i) => empresa(`e${i}`))
     const cs = es.map(e => correo(`${e.id}-1`, e.id, 1))
     const p = planificar(campana(), es, cs, LUNES)
     const porDia = new Map<string, number>()
     for (const h of p.horas.values()) { const f = enMadrid(new Date(h)).fecha; porDia.set(f, (porDia.get(f) ?? 0) + 1) }
-    expect(porDia.get('2027-01-11')).toBe(5)
-    expect(porDia.get('2027-01-12')).toBe(3)
+    expect(porDia.get('2027-01-11')).toBe(10)
+    expect(porDia.get('2027-01-12')).toBe(4)
   })
   it('espacia los correos y no sale de las franjas', () => {
     const es = Array.from({ length: 5 }, (_, i) => empresa(`e${i}`))
     const cs = es.map(e => correo(`${e.id}-1`, e.id, 1))
     const horas = [...planificar(campana(), es, cs, LUNES).horas.values()].map(h => new Date(h).getTime()).sort()
-    for (let i = 1; i < horas.length; i++) expect((horas[i] - horas[i - 1]) / 60000).toBeGreaterThanOrEqual(8)
+    for (let i = 1; i < horas.length; i++) expect((horas[i] - horas[i - 1]) / 60000).toBeGreaterThanOrEqual(6)
     for (const h of horas) expect(enVentana(new Date(h), REGLAS_DEFECTO)).toBe(true)
   })
   it('un solo primer correo al día por dominio', () => {
@@ -87,7 +89,7 @@ describe('planificar', () => {
     const p = planificar(campana(), es, cs, LUNES)
     expect(enMadrid(new Date(p.horas.get('a1')!)).fecha).toBe('2027-01-11')
     expect(enMadrid(new Date(p.horas.get('a2')!)).fecha).toBe('2027-01-14')
-    expect(enMadrid(new Date(p.horas.get('a3')!)).fecha).toBe('2027-01-25')
+    expect(enMadrid(new Date(p.horas.get('a3')!)).fecha).toBe('2027-01-21')
   })
   it('quien ya respondió no recibe nada', () => {
     const p = planificar(campana(), [empresa('a', { fase: 'respondio' })], [correo('a2', 'a', 2)], LUNES)
@@ -116,13 +118,13 @@ describe('la pregunta (correo 0)', () => {
     expect(p.horas.has('a1')).toBe(true)
   })
   it('va por tandas y para en el tope de la campaña', () => {
-    const es = Array.from({ length: 12 }, (_, i) => sinPermiso(`e${i}`, { puntuacion: i }))
+    const es = Array.from({ length: 14 }, (_, i) => sinPermiso(`e${i}`, { puntuacion: i }))
     const cs = es.map(e => correo(`${e.id}-0`, e.id, 0))
-    const p = planificar(campana({ reglas: { ...REGLAS_DEFECTO, inicio: '2027-01-11', topePreguntas: 7 } }), es, cs, LUNES)
-    expect(p.horas.size).toBe(7)
+    const p = planificar(campana({ reglas: { ...REGLAS_DEFECTO, inicio: '2027-01-11', topePreguntas: 12 } }), es, cs, LUNES)
+    expect(p.horas.size).toBe(12)
     const lunes = [...p.horas.entries()].filter(([, h]) => enMadrid(new Date(h)).fecha === '2027-01-11').map(([id]) => id)
-    expect(lunes).toHaveLength(5)
-    expect(lunes).toContain('e11-0') // primero, las de más puntuación
+    expect(lunes).toHaveLength(10)
+    expect(lunes).toContain('e13-0') // primero, las de más puntuación
   })
   it('el revisor no deja enlaces ni huecos en la pregunta', () => {
     const r = revisar({ asunto: 'calidad en Quiadsa', cuerpo: 'Hola,\n\nOs he preparado algo: https://locodea.com/p/x ¿Lo veis?\n\nSi no os interesa, contestad baja.', paso: 0, empresa: 'Quiadsa' })

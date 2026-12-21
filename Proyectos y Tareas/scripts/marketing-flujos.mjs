@@ -1,8 +1,8 @@
 /**
  * Flujos de Power Automate de Marketing (sección Marketing de la Locodea App).
  *
- *  A · «Marketing · enviar correos»: cada 10 minutos, de lunes a jueves en las
- *      franjas de envío, coge el correo programado más antiguo cuya hora ya ha
+ *  A · «Marketing · enviar correos»: cada 5 minutos, de lunes a viernes de 7:00 a 20:00 (las
+ *      franjas de envío), coge el correo programado más antiguo cuya hora ya ha
  *      llegado y, si la campaña está en marcha, lo crea en Outlook como
  *      borrador (modo Borradores) o lo envía (modo Envío real). Uno por pasada.
  *      La pregunta (paso 0) sale sin permiso si la propuesta está publicada; la
@@ -100,18 +100,15 @@ const CONFIG = `json(coalesce(${campanaDe('loc_config')},'{}'))`
 const REANUDADA = `coalesce(${CONFIG}?['reanudadaEl'],'2000-01-01T00:00:00Z')`
 
 const enviar = definicion(
-  { Cada_10_minutos: { type: 'Recurrence', recurrence: { frequency: 'Minute', interval: 10, timeZone: 'Romance Standard Time' } } },
+  { Cada_5_minutos: { type: 'Recurrence', recurrence: { frequency: 'Minute', interval: 5, timeZone: 'Romance Standard Time' } } },
   {
-    // solo de lunes a jueves, de 8:30 a 12:30 y de 16:00 a 18:00 en Madrid, sin festivos (las franjas de la app);
+    // solo de lunes a viernes, de 7:00 a 20:00 en Madrid, sin festivos (las franjas de la app);
     // así lo que programa este flujo tras un «sí» también sale en horario de oficina
     En_horario: si(
       { and: [
-        { greaterOrEquals: [`@dayOfWeek(${MADRID})`, 1] }, { lessOrEquals: [`@dayOfWeek(${MADRID})`, 4] },
+        { greaterOrEquals: [`@dayOfWeek(${MADRID})`, 1] }, { lessOrEquals: [`@dayOfWeek(${MADRID})`, 5] },
         { not: { contains: [`@createArray(${FESTIVOS.map(f => `'${f}'`).join(',')})`, `@formatDateTime(${MADRID},'yyyy-MM-dd')`] } },
-        { or: [
-          { and: [{ greaterOrEquals: [`@int(formatDateTime(${MADRID},'HHmm'))`, 830] }, { less: [`@int(formatDateTime(${MADRID},'HHmm'))`, 1230] }] },
-          { and: [{ greaterOrEquals: [`@int(formatDateTime(${MADRID},'HHmm'))`, 1600] }, { less: [`@int(formatDateTime(${MADRID},'HHmm'))`, 1800] }] },
-        ] },
+        { greaterOrEquals: [`@int(formatDateTime(${MADRID},'HHmm'))`, 700] }, { less: [`@int(formatDateTime(${MADRID},'HHmm'))`, 2000] },
       ] },
       cadena({
         Correos_debidos: listar('loc_campanacorreos', `loc_estadocorreo eq ${ESTADO.programado} and loc_programadopara le @{utcNow()}`, {
@@ -249,7 +246,7 @@ const respuestasDe = disparador => definicion(
                   loc_respuesta: `@{take(coalesce(${t('bodyPreview')},''),3900)}`,
                 }),
                 Secuencia: listar('loc_campanacorreos', `_loc_campanaempresa_value eq @{${primero('_loc_campanaempresa_value')}} and loc_paso ge 1 and loc_estadocorreo eq ${ESTADO.esperando}`, { $select: 'loc_campanacorreoid,loc_cuerpo,loc_paso' }),
-                // todos «ya»: el de envío respeta las franjas, uno cada 10 minutos y los días entre uno y otro
+                // todos «ya»: el de envío respeta las franjas, uno cada 5 minutos y los días entre uno y otro
                 Programar_secuencia: {
                   type: 'Foreach', foreach: "@outputs('Secuencia')?['body/value']",
                   actions: { Programar: actualizar('loc_campanacorreos', "@items('Programar_secuencia')?['loc_campanacorreoid']", {

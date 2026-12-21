@@ -3,8 +3,8 @@
  * que el buzón no parezca un robot y no nos bloqueen. Es puro (sin Dataverse)
  * y tiene pruebas en calendario.test.ts. Son las reglas de cartero:
  *
- *  - Solo días y franjas de la campaña (por defecto lunes a jueves, 8:30–12:30
- *    y 16:00–18:00, hora de Madrid), nunca en festivos.
+ *  - Solo días y franjas de la campaña (por defecto lunes a viernes de 7:00 a
+ *    20:00, hora de Madrid), nunca en festivos.
  *  - Rampa: 5 correos al día la primera semana, 10, 20 y luego el tope.
  *  - Entre dos correos, de 8 a 15 minutos (el reparto sale del id del correo,
  *    así que el mismo cálculo da siempre lo mismo).
@@ -241,7 +241,7 @@ export function planificar(campana: Campana, empresas: EmpresaCampana[], correos
   for (const e of aPreguntar) {
     const c = (porEmpresa.get(e.id) ?? []).find(x => x.paso === 0 && x.estado === 'esperando' && !x.programadoPara)
     if (!c) continue
-    if (preguntas >= (reglas.topePreguntas ?? 50)) break
+    if (preguntas >= (reglas.topePreguntas ?? 200)) break
     if (!correoListo(c)) { sinHueco.push(c.id); continue }
     const dominio = dominioDe(c.para || e.correo)
     const instante = hueco(hoyMadrid.fecha, c.id, true, dominio)

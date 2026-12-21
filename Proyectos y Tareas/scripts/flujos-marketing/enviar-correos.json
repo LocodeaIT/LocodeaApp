@@ -12,11 +12,11 @@
     }
   },
   "triggers": {
-    "Cada_10_minutos": {
+    "Cada_5_minutos": {
       "type": "Recurrence",
       "recurrence": {
         "frequency": "Minute",
-        "interval": 10,
+        "interval": 5,
         "timeZone": "Romance Standard Time"
       }
     }
@@ -35,7 +35,7 @@
           {
             "lessOrEquals": [
               "@dayOfWeek(convertFromUtc(utcNow(),'Romance Standard Time'))",
-              4
+              5
             ]
           },
           {
@@ -47,39 +47,15 @@
             }
           },
           {
-            "or": [
-              {
-                "and": [
-                  {
-                    "greaterOrEquals": [
-                      "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
-                      830
-                    ]
-                  },
-                  {
-                    "less": [
-                      "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
-                      1230
-                    ]
-                  }
-                ]
-              },
-              {
-                "and": [
-                  {
-                    "greaterOrEquals": [
-                      "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
-                      1600
-                    ]
-                  },
-                  {
-                    "less": [
-                      "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
-                      1800
-                    ]
-                  }
-                ]
-              }
+            "greaterOrEquals": [
+              "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
+              700
+            ]
+          },
+          {
+            "less": [
+              "@int(formatDateTime(convertFromUtc(utcNow(),'Romance Standard Time'),'HHmm'))",
+              2000
             ]
           }
         ]

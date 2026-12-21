@@ -24,6 +24,9 @@ import { importarEmpresas } from '../importar'
 import { ChipCorreo, ChipFase, Kpi, copiar, fechaHoraCorta, porcentaje } from './comunes'
 import { FichaEmpresa } from './FichaEmpresa'
 
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const nombreDias = (d: number[]) => { const o = [...d].sort(); const seguidos = o.every((x, i) => !i || x === o[i - 1] + 1); return o.length > 2 && seguidos ? `De ${DIAS[o[0]]} a ${DIAS[o[o.length - 1]]}` : o.map(x => DIAS[x]).join(', ').replace(/^./, c => c.toUpperCase()) }
+
 export type Pestana = 'campana' | 'empresas' | 'permiso' | 'resultados'
 const PREF_CAMPANA = 'locodea.marketing.campana'
 
@@ -185,8 +188,8 @@ function VistaCampana({ campanaId, empresas, correos, onAbrir }: { campanaId: st
           <Campo label="Modo">
             <Segmentado valor={campana.modo} onCambio={v => void cambiarModo(v)} etiqueta="Modo" opciones={[{ valor: 'borradores', etiqueta: 'Borradores en Outlook' }, { valor: 'real', etiqueta: 'Envío real' }]} />
           </Campo>
-          <p className="mk-nota">Sale como <b>{campana.remitente}</b> (lo envía admin@ con permiso «Enviar como»). {campana.reglas.dias.length === 4 ? 'De lunes a jueves' : 'Días elegidos'}, de {campana.reglas.ventanas.join(' y ')}.
-            Por tandas: {campana.reglas.rampa.join(' → ')} correos al día, una semana cada tanda; {campana.reglas.esperaMin}–{campana.reglas.esperaMax} min entre correos; un primer correo al día por empresa; como mucho {campana.reglas.topePreguntas ?? 50} preguntas en la campaña.</p>
+          <p className="mk-nota">Sale como <b>{campana.remitente}</b> (lo envía admin@ con permiso «Enviar como»). {nombreDias(campana.reglas.dias)}, de {campana.reglas.ventanas.join(' y ')}.
+            Por tandas: {campana.reglas.rampa.join(' → ')} correos al día, una semana cada tanda; {campana.reglas.esperaMin}–{campana.reglas.esperaMax} min entre correos; un primer correo al día por empresa; como mucho {campana.reglas.topePreguntas ?? 200} preguntas en la campaña.</p>
           <p className="mk-nota">Con la campaña en marcha no hace falta abrir la app. Power Automate manda la pregunta, lee las respuestas en {campana.remitente} y en admin@ y, si contestan con interés, apunta el permiso y manda la propuesta con dos seguimientos. Si dicen que no o escriben «baja», se para. Si en una semana hay 3 rebotes o bajas, o 3 errores en un día, pausa la campaña solo. No se mide la apertura (sin píxel).</p>
           <Campo label="Remitente">
             <input defaultValue={campana.remitente} onBlur={ev => { const v = ev.target.value.trim(); if (v && v !== campana.remitente) void m.guardarCampana({ ...campana, remitente: v }) }} />
@@ -274,7 +277,7 @@ function VistaPermiso({ empresas, correos, onAbrir }: { empresas: EmpresaCampana
         <b>Qué tienes que hacer aquí</b>
         <ol>
           <li>Que cada empresa tenga <b>el correo de la persona</b> (escríbelo abajo si falta) y <b>su propuesta publicada</b>.</li>
-          <li>Pulsa <b>Poner en marcha</b>. La pregunta («os hemos preparado esto, ¿os lo mando?») sale sola por correo, por tandas de 5 al día al principio.</li>
+          <li>Pulsa <b>Poner en marcha</b>. La pregunta («os hemos preparado esto, ¿os lo mando?») sale sola por correo, por tandas: 10 al día la primera semana y hasta 40 después.</li>
           <li>Si contestan que sí, Power Automate les manda la propuesta y dos seguimientos. Si dicen que no o «baja», se para.</li>
         </ol>
         <p className="mk-nota">¿Ya te dijo que sí por LinkedIn, por teléfono o en persona? Pulsa <b>Ya me dijo que sí</b>: no se le pregunta y recibe directamente la propuesta.</p>

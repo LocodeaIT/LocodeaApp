@@ -174,27 +174,27 @@ export const nombreTipo = (codigo: string): string => CATALOGO.find(c => c.codig
 export const nombrePaso = (paso: number): string => (paso === 0 ? 'La pregunta' : paso === 1 ? 'Correo 1 · la propuesta' : `Correo ${paso} · seguimiento`)
 
 /**
- * Frenos para que Microsoft no frene la cuenta: tandas pequeñas que crecen
- * despacio (5 al día la primera semana, luego 8, 12, 15 y 20 como mucho), de
- * lunes a jueves en horario de oficina, de 8 a 15 minutos entre correos y uno
- * cada 10 minutos como mucho (Power Automate), un primer correo al día por
- * dominio y un tope de 50 preguntas por campaña. Power Automate pausa la
+ * Frenos para que Microsoft no frene la cuenta (21/12/2026, Jesús pidió más
+ * ritmo): tandas que crecen por semanas (10 al día la primera, luego 20, 30 y
+ * 40 como mucho), de lunes a viernes de 7:00 a 20:00, de 6 a 12 minutos entre
+ * correos y uno cada 5 minutos como mucho (Power Automate), un primer correo
+ * al día por dominio y un tope de 200 preguntas por campaña. Power Automate pausa la
  * campaña solo si en 7 días hay 3 rebotes o bajas, o 3 errores en un día.
  */
 export const REGLAS_DEFECTO: ReglasEnvio = {
-  porDia: 20,
-  rampa: [5, 8, 12, 15, 20],
-  esperaMin: 8,
-  esperaMax: 15,
-  dias: [1, 2, 3, 4],
-  ventanas: ['08:30-12:30', '16:00-18:00'],
+  porDia: 40,
+  rampa: [10, 20, 30, 40],
+  esperaMin: 6,
+  esperaMax: 12,
+  dias: [1, 2, 3, 4, 5],
+  ventanas: ['07:00-20:00'],
   festivos: [
     '2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01', '2027-01-06', '2027-03-25', '2027-03-26', '2027-05-03',
     '2027-05-15', '2027-10-12', '2027-11-01', '2027-12-06', '2027-12-08', '2027-12-24', '2027-12-31',
   ],
   inicio: null,
   firma: 'Jesús Alonso\nlocodea. · consultora de Power Platform para pymes',
-  topePreguntas: 50,
+  topePreguntas: 200,
 }
 
 /** Pie de la pregunta (correo 0): quién escribe y cómo no recibir más. */
