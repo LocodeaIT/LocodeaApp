@@ -64,3 +64,15 @@
 .mk-dias input { width: 56px; height: 28px; border: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--ring); padding: 0 8px; font: inherit; }
 .mk-ficha .mk-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .mk-ficha .mk-rejilla { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+
+/* Preparar el envío */
+.mk-pasos-envio ol { margin: 8px 0 6px 18px; padding: 0; line-height: 1.6; font-size: 14px; }
+.mk-pasos-envio .chip { margin-top: 4px; }
+.mk-checklist { list-style: none; margin: 10px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.mk-checklist li { display: flex; align-items: center; gap: 6px; }
+.mk-checklist li.ok { color: var(--ink, inherit); }
+.mk-checklist li.ok svg { color: var(--ok, #2f7d4f); }
+.mk-correo-rapido { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.mk-correo-rapido input { flex: 1 1 200px; min-width: 0; }
+.mk-etq { margin-top: 10px; font-size: 12px; }
+.mk-otro-canal { margin-top: 10px; border-top: 1px dashed var(--line, #e5ded6); padding-top: 10px; }

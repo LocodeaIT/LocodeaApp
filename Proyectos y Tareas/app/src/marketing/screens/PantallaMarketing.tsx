@@ -4,7 +4,8 @@
  * Cuatro pestañas para una campaña:
  *  - Campaña: el play/pausa, el modo (borradores u envío real), el embudo y la cola de envíos.
  *  - Empresas: la lista por fases, la importación del CSV y la ficha de cada una.
- *  - Pedir permiso: las que tienen la propuesta lista, con el mensaje de LinkedIn y el guion.
+ *  - Preparar el envío: lo que falta a cada empresa para que salga la pregunta (correo y propuesta
+ *    publicada), lo que le llegará y, si ya dijo que sí por otro canal, apuntarlo.
  *  - Resultados: el % de acierto por tipo de desarrollo gratuito, sector y canal.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -15,9 +16,10 @@ import { useApp } from '../../store'
 import { Campo, Modal, Segmentado, Vacio, confirmar } from '../../ui/basicos'
 import { hoy } from '../../domain/fechas'
 import { useMarketing } from '../store'
-import type { CanalPermiso, EmpresaCampana, Fase, ModoSalida } from '../types'
+import type { CanalPermiso, CorreoCampana, EmpresaCampana, Fase, ModoSalida } from '../types'
 import { ETIQUETA_CANAL, ETIQUETA_FASE, FASES, nombrePaso, nombreTipo } from '../types'
 import { embudo, porGrupo } from '../metricas'
+import { faltaPara } from '../calendario'
 import { importarEmpresas } from '../importar'
 import { ChipCorreo, ChipFase, Kpi, copiar, fechaHoraCorta, porcentaje } from './comunes'
 import { FichaEmpresa } from './FichaEmpresa'
@@ -68,7 +70,7 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
   const empresas = m.empresas.filter(e => e.campanaId === campana.id)
   const ids = new Set(empresas.map(e => e.id))
   const correos = m.correos.filter(c => ids.has(c.empresaId))
-  const pendientesPermiso = empresas.filter(e => e.fase === 'propuesta').length
+  const pendientesPermiso = empresas.filter(e => e.fase === 'propuesta' && faltaPara(e, correos).length).length
 
   const play = async () => {
     if (campana.modo === 'real' && !(await confirmar('¿Poner en marcha con envío real?', {
@@ -91,7 +93,7 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
       </Cabecera>
 
       <div className="mk-pestanas">
-        <b className="mk-pestana-titulo">{{ campana: 'Campaña', empresas: `Empresas a captar (${empresas.length})`, permiso: `Pedir permiso${pendientesPermiso ? ` (${pendientesPermiso})` : ''}`, resultados: 'Resultados' }[pestana]}</b>
+        <b className="mk-pestana-titulo">{{ campana: 'Campaña', empresas: `Empresas a captar (${empresas.length})`, permiso: `Preparar el envío${pendientesPermiso ? ` (${pendientesPermiso} por completar)` : ''}`, resultados: 'Resultados' }[pestana]}</b>
         <span className={`chip ${campana.enMarcha ? 'ok punto' : 'contorno'}`}>{campana.enMarcha ? 'En marcha' : 'En pausa'}</span>
         <span className={`chip ${campana.modo === 'real' ? 'error' : 'acento'}`}>{campana.modo === 'real' ? 'Envío real' : 'Borradores en Outlook'}</span>
       </div>
@@ -101,7 +103,7 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
       )}
       {pestana === 'campana' && <VistaCampana campanaId={campana.id} empresas={empresas} correos={correos} onAbrir={setAbierta} />}
       {pestana === 'empresas' && <VistaEmpresas campanaId={campana.id} empresas={empresas} onAbrir={setAbierta} />}
-      {pestana === 'permiso' && <VistaPermiso empresas={empresas} onAbrir={setAbierta} />}
+      {pestana === 'permiso' && <VistaPermiso empresas={empresas} correos={correos} onAbrir={setAbierta} />}
       {pestana === 'resultados' && <VistaResultados empresas={empresas} correos={correos} />}
 
       {nueva && <ModalNuevaCampana onCerrar={() => setNueva(false)} onCreada={elegir} />}
@@ -259,22 +261,44 @@ function VistaEmpresas({ campanaId, empresas, onAbrir }: { campanaId: string; em
   )
 }
 
-// ─────────────────────────────────────────────── Pedir permiso
+// ─────────────────────────────────────────────── Preparar el envío
 
-function VistaPermiso({ empresas, onAbrir }: { empresas: EmpresaCampana[]; onAbrir: (id: string) => void }) {
-  const lista = empresas.filter(e => e.fase === 'propuesta').sort((a, b) => (b.puntuacion ?? 0) - (a.puntuacion ?? 0))
-  if (!lista.length) return <Vacio icono={<ShieldCheck size={32} />} titulo="Nadie pendiente de permiso" texto="Aquí salen las empresas con el desarrollo gratuito listo. Primero pasa la skill propuestas-locodea por las empresas cargadas." />
+function VistaPermiso({ empresas, correos, onAbrir }: { empresas: EmpresaCampana[]; correos: CorreoCampana[]; onAbrir: (id: string) => void }) {
+  const lista = empresas.filter(e => e.fase === 'propuesta')
+    .sort((a, b) => faltaPara(b, correos).length - faltaPara(a, correos).length || (b.puntuacion ?? 0) - (a.puntuacion ?? 0))
+  if (!lista.length) return <Vacio icono={<ShieldCheck size={32} />} titulo="No hay empresas por preparar" texto="Aquí salen las empresas con el desarrollo gratuito hecho. Primero pasa la skill propuestas-locodea por las empresas cargadas." />
+  const listas = lista.filter(e => !faltaPara(e, correos).length).length
   return (
     <div className="mk-permisos">
-      <p className="mk-nota">Ningún correo sale sin permiso. Pídelo por LinkedIn (desde la cuenta de locodea.), por teléfono o en persona, y apunta aquí lo que te dijeron. Con eso, sus correos entran en la cola.</p>
-      {lista.map(e => <TarjetaPermiso key={e.id} empresa={e} onAbrir={() => onAbrir(e.id)} />)}
+      <div className="tarjeta padded mk-pasos-envio">
+        <b>Qué tienes que hacer aquí</b>
+        <ol>
+          <li>Que cada empresa tenga <b>el correo de la persona</b> (escríbelo abajo si falta) y <b>su propuesta publicada</b>.</li>
+          <li>Pulsa <b>Poner en marcha</b>. La pregunta («os hemos preparado esto, ¿os lo mando?») sale sola por correo, por tandas de 5 al día al principio.</li>
+          <li>Si contestan que sí, Power Automate les manda la propuesta y dos seguimientos. Si dicen que no o «baja», se para.</li>
+        </ol>
+        <p className="mk-nota">¿Ya te dijo que sí por LinkedIn, por teléfono o en persona? Pulsa <b>Ya me dijo que sí</b>: no se le pregunta y recibe directamente la propuesta.</p>
+        <span className={`chip ${listas === lista.length ? 'ok' : 'acento'}`}>{listas} de {lista.length} listas para salir</span>
+      </div>
+      {lista.map(e => <TarjetaPermiso key={e.id} empresa={e} correos={correos} onAbrir={() => onAbrir(e.id)} />)}
     </div>
   )
 }
 
-function TarjetaPermiso({ empresa: e, onAbrir }: { empresa: EmpresaCampana; onAbrir: () => void }) {
+function TarjetaPermiso({ empresa: e, correos, onAbrir }: { empresa: EmpresaCampana; correos: CorreoCampana[]; onAbrir: () => void }) {
+  const m = useMarketing()
   const [registrando, setRegistrando] = useState(false)
+  const [otroCanal, setOtroCanal] = useState(false)
+  const [correo, setCorreo] = useState('')
+  const [contacto, setContacto] = useState(e.contacto)
   const { avisar } = useApp()
+  const falta = faltaPara(e, correos)
+  const pregunta = correos.find(c => c.empresaId === e.id && c.paso === 0)
+  const valido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())
+  const guardarCorreo = async () => {
+    await m.guardarEmpresa({ ...e, correo: correo.trim(), contacto: contacto.trim() })
+    avisar('Correo guardado.', 'ok')
+  }
   return (
     <div className="tarjeta padded mk-tarjeta-permiso">
       <div className="mk-tp-cabecera">
@@ -282,15 +306,38 @@ function TarjetaPermiso({ empresa: e, onAbrir }: { empresa: EmpresaCampana; onAb
           <button className="mk-enlace" onClick={onAbrir}><b>{e.empresa}</b></button>
           <div className="mk-tenue">{e.contacto || 'Sin contacto'}{e.cargo ? ` · ${e.cargo}` : ''}{e.municipio ? ` · ${e.municipio}` : ''}</div>
         </div>
-        <span className="chip acento pequeno">{nombreTipo(e.tipoPropuesta)}</span>
+        {falta.length
+          ? <span className="chip acento pequeno">Le falta {falta.join(' y ')}</span>
+          : <span className="chip ok pequeno"><CheckCircle2 size={12} /> Lista para salir</span>}
       </div>
-      {e.mensajePermiso && <blockquote className="mk-mensaje">{e.mensajePermiso}</blockquote>}
+      <ul className="mk-checklist">
+        <li className={e.propuestaUrl ? 'ok' : ''}>{e.propuestaUrl ? <CheckCircle2 size={15} /> : <Clock size={15} />} Propuesta publicada
+          {e.propuestaUrl && <a className="mk-enlace" href={e.propuestaUrl} target="_blank" rel="noreferrer"> · verla <ExternalLink size={12} /></a>}</li>
+        <li className={e.correo ? 'ok' : ''}>{e.correo ? <CheckCircle2 size={15} /> : <Clock size={15} />} Correo de la persona{e.correo ? `: ${e.correo}` : ''}</li>
+        <li className={pregunta ? 'ok' : ''}>{pregunta ? <CheckCircle2 size={15} /> : <Clock size={15} />} La pregunta escrita</li>
+      </ul>
+      {!e.correo && (
+        <div className="mk-correo-rapido">
+          <input placeholder="Nombre de la persona" value={contacto} onChange={ev => setContacto(ev.target.value)} />
+          <input type="email" placeholder="correo@empresa.com" value={correo} onChange={ev => setCorreo(ev.target.value)} />
+          <button className="btn primario pequeno" disabled={!valido} onClick={() => void guardarCorreo()}>Guardar correo</button>
+        </div>
+      )}
+      {pregunta && <><div className="mk-tenue mk-etq">Lo que le llegará: «{pregunta.asunto}»</div><blockquote className="mk-mensaje">{pregunta.cuerpo}</blockquote></>}
       <div className="mk-acciones">
-        {e.mensajePermiso && <button className="btn pequeno" onClick={async () => avisar((await copiar(e.mensajePermiso)) ? 'Mensaje copiado.' : 'No se pudo copiar: selecciónalo a mano.', 'ok')}><Copy size={14} /> Copiar mensaje</button>}
-        {e.linkedin && <a className="btn pequeno" href={e.linkedin} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir LinkedIn</a>}
-        {e.telefono && <a className="btn pequeno" href={`tel:${e.telefono.replace(/\s/g, '')}`}>Llamar · {e.telefono}</a>}
-        <button className="btn primario pequeno" onClick={() => setRegistrando(true)}><ShieldCheck size={14} /> Ha dicho que sí</button>
+        <button className="btn pequeno" onClick={() => setOtroCanal(v => !v)}>{otroCanal ? 'Ocultar LinkedIn y teléfono' : 'Contactar por LinkedIn o teléfono'}</button>
+        <button className="btn pequeno" onClick={() => setRegistrando(true)}><ShieldCheck size={14} /> Ya me dijo que sí</button>
       </div>
+      {otroCanal && (
+        <div className="mk-otro-canal">
+          {e.mensajePermiso && <blockquote className="mk-mensaje">{e.mensajePermiso}</blockquote>}
+          <div className="mk-acciones">
+            {e.mensajePermiso && <button className="btn pequeno" onClick={async () => avisar((await copiar(e.mensajePermiso)) ? 'Mensaje copiado.' : 'No se pudo copiar: selecciónalo a mano.', 'ok')}><Copy size={14} /> Copiar mensaje</button>}
+            {e.linkedin && <a className="btn pequeno" href={e.linkedin} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir LinkedIn</a>}
+            {e.telefono && <a className="btn pequeno" href={`tel:${e.telefono.replace(/\s/g, '')}`}>Llamar · {e.telefono}</a>}
+          </div>
+        </div>
+      )}
       {registrando && <ModalPermiso empresa={e} onCerrar={() => setRegistrando(false)} />}
     </div>
   )

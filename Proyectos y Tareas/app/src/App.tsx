@@ -37,6 +37,7 @@ const PantallaBoveda = lazy(() => import('./boveda/screens/PantallaBoveda'))
 const PantallaPropuestas = lazy(() => import('./propuestas/screens/PantallaPropuestas'))
 const PantallaMarketing = lazy(() => import('./marketing/screens/PantallaMarketing'))
 import { useMarketing } from './marketing/store'
+import { faltaPara } from './marketing/calendario'
 const PantallaTarifas = lazy(() => import('./tarifas/screens/PantallaTarifas'))
 const Contenido = lazy(() => import('./screens/Contenido'))
 const SkillsIA = lazy(() => import('./screens/SkillsIA'))
@@ -59,7 +60,7 @@ const NAV: { id: Pantalla; nombre: string; icono: typeof Home; seccion?: string 
   { id: 'equipo', nombre: 'Equipo', icono: Users },
   { id: 'marketing', nombre: 'Campañas', icono: Send, seccion: 'Marketing' },
   { id: 'mk-empresas', nombre: 'Empresas a captar', icono: Building2 },
-  { id: 'mk-permiso', nombre: 'Pedir permiso', icono: ShieldCheck },
+  { id: 'mk-permiso', nombre: 'Preparar el envío', icono: ShieldCheck },
   { id: 'mk-resultados', nombre: 'Resultados', icono: TrendingUp },
 ]
 
@@ -80,9 +81,9 @@ export default function App() {
     const semana = datos.semanas.find(s => s.inicio === lunesDe(hoy()))
     const mios = semana ? datos.objetivos.filter(o => o.semanaId === semana.id && o.responsableId === yo.id && o.estado === 'pendiente').length : 0
     const vencidas = datos.tareas.filter(t => t.estado !== 'hecha' && esVencida(t.vence) && !t.personal && !t.padreId).length
-    const porPedir = mk.empresas.filter(e => e.fase === 'propuesta').length
+    const porPedir = mk.empresas.filter(e => e.fase === 'propuesta' && faltaPara(e, mk.correos).length).length
     return { objetivos: mios, tareas: vencidas, 'mk-permiso': porPedir }
-  }, [datos, yo, mk.empresas])
+  }, [datos, yo, mk.empresas, mk.correos])
 
   if (cargando) {
     return <div className="carga"><div className="interior"><div className="spinner" /><span>Cargando Locodea…</span></div></div>
