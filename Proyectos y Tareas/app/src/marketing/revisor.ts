@@ -111,7 +111,7 @@ export function revisar({ asunto = '', cuerpo = '', paso = 1, empresa = '', conP
   if (yo > tu + 1) avisos.push(`Habla más de locodea. (${yo}) que de ellos (${tu}).`);
   if (esPrimero && /^\s*[-•*·]\s+/m.test(nucleo)) avisos.push('Lista de servicios: en el primer correo se habla de UNA cosa, no del catálogo.');
   if (/—/.test(nucleo)) avisos.push('Guiones largos (—): delatan texto de IA. Usa comas o puntos.');
-  if (esPrimero && /\b(inteligencia artificial|IA|Power Platform|Dataverse|Copilot Studio)\b/.test(nucleo)) avisos.push('Nombra la tecnología en el primer correo: habla del proceso del cliente (Gong: vender el producto baja la respuesta).');
+  if (esPrimero && /\b(inteligencia artificial|IA|Dataverse|Copilot Studio)\b/.test(nucleo)) avisos.push('Nombra la tecnología en el primer correo: habla del proceso del cliente (Gong: vender el producto baja la respuesta).');
   if (esPrimero && /^(hola[^\n]*\n+)?\s*(yo|nosotros)\b/i.test(nucleo.trim())) avisos.push('No empieces por «yo» o «nosotros».');
   if (largas.length) avisos.push(`${largas.length} frase(s) de más de ${REGLAS.fraseMaxPalabras} palabras.`);
 
