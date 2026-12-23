@@ -17,9 +17,9 @@ import { Campo, Modal, Segmentado, Vacio, confirmar } from '../../ui/basicos'
 import { hoy } from '../../domain/fechas'
 import { useMarketing } from '../store'
 import type { CanalPermiso, CorreoCampana, EmpresaCampana, Fase, ModoSalida } from '../types'
-import { ETIQUETA_CANAL, ETIQUETA_FASE, FASES, esLinkedin, nombrePaso, nombreTipo } from '../types'
+import { ETIQUETA_CANAL, ETIQUETA_FASE, FASES, enlacePdf, esLinkedin, nombrePaso, nombreTipo } from '../types'
 import { embudo, porGrupo } from '../metricas'
-import { faltaPara } from '../calendario'
+import { faltaPara, tienePropuesta } from '../calendario'
 import { importarEmpresas } from '../importar'
 import { ChipCorreo, ChipFase, Kpi, copiar, fechaHoraCorta, porcentaje } from './comunes'
 import { FichaEmpresa } from './FichaEmpresa'
@@ -79,10 +79,10 @@ export default function PantallaMarketing({ pestana = 'campana' }: { pestana?: P
 
   const play = async () => {
     if (campana.modo === 'real' && !(await confirmar('¿Poner en marcha con envío real?', {
-      texto: 'Saldrá sola la pregunta a las empresas con la propuesta publicada, por tandas pequeñas, y la propuesta a las que contesten que sí. Nadie lo revisa antes: sale desde el buzón de la campaña, a su hora.', aceptar: 'Poner en marcha',
+      texto: 'Saldrá sola la pregunta a las empresas con la propuesta guardada, por tandas pequeñas, y la propuesta a las que contesten que sí. Nadie lo revisa antes: sale desde el buzón de la campaña, a su hora.', aceptar: 'Poner en marcha',
     }))) return
     const n = await m.arrancar(campana.id)
-    avisar(n ? `En marcha: ${n} correo(s) programado(s).` : 'En marcha, pero no hay nada que enviar: hace falta la propuesta publicada y el correo de la persona.')
+    avisar(n ? `En marcha: ${n} correo(s) programado(s).` : 'En marcha, pero no hay nada que enviar: hace falta la propuesta guardada y el correo de la persona.')
   }
 
   return (
@@ -158,7 +158,7 @@ function VistaCampana({ campanaId, empresas, correos, onAbrir }: { campanaId: st
       <div className="mk-dos">
         <div className="tarjeta padded">
           <div className="tarjeta-cabecera"><h3>Próximos envíos</h3><span className="sub">{campana.enMarcha ? 'Salen solos a su hora' : 'La campaña está en pausa'}</span></div>
-          {!cola.length ? <p className="mk-nota">Nada en cola. Con la campaña en marcha se programa la pregunta de cada empresa con la propuesta publicada y correo, y la propuesta cuando dicen que sí.</p> : (
+          {!cola.length ? <p className="mk-nota">Nada en cola. Con la campaña en marcha se programa la pregunta de cada empresa con la propuesta guardada y correo, y la propuesta cuando dicen que sí.</p> : (
             <table className="tabla mk-tabla">
               <tbody>
                 {cola.map(c => (
@@ -278,7 +278,7 @@ function VistaPermiso({ empresas, correos, onAbrir }: { empresas: EmpresaCampana
       <div className="tarjeta padded mk-pasos-envio">
         <b>Qué tienes que hacer aquí</b>
         <ol>
-          <li>Que cada empresa tenga <b>el correo de la persona</b> (escríbelo abajo si falta) y <b>su propuesta publicada</b>.</li>
+          <li>Que cada empresa tenga <b>el correo de la persona</b> (escríbelo abajo si falta) y <b>su propuesta guardada</b> (en PDF o publicada).</li>
           <li>Pulsa <b>Poner en marcha</b>. La pregunta («os hemos preparado esto, ¿os lo mando?») sale sola por correo, por tandas: 10 al día la primera semana y hasta 40 después.</li>
           <li>Si contestan que sí, Power Automate les manda la propuesta y dos seguimientos. Si dicen que no o «baja», se para.</li>
         </ol>
@@ -316,7 +316,8 @@ function TarjetaPermiso({ empresa: e, correos, onAbrir }: { empresa: EmpresaCamp
           : <span className="chip ok pequeno"><CheckCircle2 size={12} /> Lista para salir</span>}
       </div>
       <ul className="mk-checklist">
-        <li className={e.propuestaUrl ? 'ok' : ''}>{e.propuestaUrl ? <CheckCircle2 size={15} /> : <Clock size={15} />} Propuesta publicada
+        <li className={tienePropuesta(e) ? 'ok' : ''}>{tienePropuesta(e) ? <CheckCircle2 size={15} /> : <Clock size={15} />} {e.tienePdf ? 'Propuesta en PDF: se adjunta sola si contesta que sí' : 'Propuesta guardada'}
+          {e.tienePdf && <a className="mk-enlace" href={enlacePdf(e.id)} target="_blank" rel="noreferrer"> · abrir el PDF <ExternalLink size={12} /></a>}
           {e.propuestaUrl && <a className="mk-enlace" href={e.propuestaUrl} target="_blank" rel="noreferrer"> · verla <ExternalLink size={12} /></a>}</li>
         <li className={e.correo ? 'ok' : ''}>{e.correo ? <CheckCircle2 size={15} /> : <Clock size={15} />} Correo de la persona{e.correo ? `: ${e.correo}` : ''}</li>
         <li className={pregunta ? 'ok' : ''}>{pregunta ? <CheckCircle2 size={15} /> : <Clock size={15} />} La pregunta escrita</li>

@@ -5,17 +5,18 @@
  *      franjas de envío), coge el correo programado más antiguo cuya hora ya ha
  *      llegado y, si la campaña está en marcha, lo crea en Outlook como
  *      borrador (modo Borradores) o lo envía (modo Envío real). Uno por pasada.
- *      La pregunta (paso 0) sale sin permiso si la propuesta está publicada; la
- *      propuesta y los seguimientos (1 a 3), solo con permiso y si el anterior
+ *      La pregunta (paso 0) sale sin permiso si hay propuesta (PDF guardado o enlace);
+ *      la propuesta, con su PDF adjunto, y los seguimientos (1 a 3), solo con permiso y si el anterior
  *      salió hace los días que tocan. Frenos: si en 7 días hay 3 empresas en
  *      «No contactar» (rebotes o bajas) o en un día 3 errores, pausa la campaña
  *      y deja el motivo en su configuración.
- *  B · «Marketing · leer respuestas» (admin@) y «… de info» (info@): con cada
- *      correo que entra, busca su conversación entre los correos de campaña.
+ *  B · «Marketing · leer respuestas» (admin@, con cada correo que entra) y «… de info»
+ *      (info@, repasa todo el buzón cada 3 minutos, también lo borrado): busca su conversación entre los correos de campaña.
  *      Si contestan a la pregunta con interés, apunta el permiso y programa la
  *      propuesta y sus seguimientos. Si dicen que no, «No interesa»; si piden la
  *      baja o rebota, «No contactar»; cualquier otra respuesta, «Respondió». En
- *      esos casos cancela lo pendiente. Las respuestas automáticas no cuentan.
+ *      esos casos cancela lo pendiente. Las respuestas automáticas y los acuses de
+ *      recibo no cuentan. Si contesta otra persona de la empresa, también vale.
  *
  * Uso:
  *   node scripts/marketing-flujos.mjs                → escribe los JSON en scripts/flujos-marketing/
@@ -96,6 +97,7 @@ const campanaDe = c => `items('Cada_correo')?['loc_Campana']?['${c}']`
 const empresaDe = c => `items('Cada_correo')?['loc_CampanaEmpresa']?['${c}']`
 const volverAEsperar = { loc_estadocorreo: ESTADO.esperando, loc_programadopara: null }
 const CONFIG = `json(coalesce(${campanaDe('loc_config')},'{}'))`
+const LLEVA_PDF = { and: [{ equals: [`@${it('loc_paso')}`, 1] }, { or: [{ not: { equals: [`@coalesce(${empresaDe('loc_propuestapdf')},'')`, ''] } }, { contains: [`@toLower(coalesce(${it('loc_cuerpo')},''))`, 'adjunt'] }] }] }
 // la app apunta cuándo se volvió a poner en marcha: los frenos solo cuentan lo de después
 const REANUDADA = `coalesce(${CONFIG}?['reanudadaEl'],'2000-01-01T00:00:00Z')`
 
@@ -113,13 +115,13 @@ const enviar = definicion(
       cadena({
         Correos_debidos: listar('loc_campanacorreos', `loc_estadocorreo eq ${ESTADO.programado} and loc_programadopara le @{utcNow()}`, {
           $orderby: 'loc_programadopara asc', $top: 1,
-          $expand: 'loc_Campana($select=loc_enmarcha,loc_modo,loc_remitente,loc_config),loc_CampanaEmpresa($select=loc_fase,loc_correo,loc_propuestaurl)',
+          $expand: 'loc_Campana($select=loc_enmarcha,loc_modo,loc_remitente,loc_config),loc_CampanaEmpresa($select=loc_empresa,loc_fase,loc_correo,loc_propuestaurl,loc_propuestapdf)',
         }),
         Cada_correo: {
           type: 'Foreach', foreach: "@outputs('Correos_debidos')?['body/value']",
           actions: cadena({
               Empresa_abierta: si({ or: [
-                  { and: [{ equals: [`@${it('loc_paso')}`, 0] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.propuesta] }, { not: { equals: [`@trim(coalesce(${empresaDe('loc_propuestaurl')},''))`, ''] } }] },
+                  { and: [{ equals: [`@${it('loc_paso')}`, 0] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.propuesta] }, { not: { equals: [`@trim(concat(coalesce(${empresaDe('loc_propuestaurl')},''),coalesce(${empresaDe('loc_propuestapdf')},'')))`, ''] } }] },
                   { and: [{ greaterOrEquals: [`@${it('loc_paso')}`, 1] }, { or: [{ equals: [`@${empresaDe('loc_fase')}`, FASE.permiso] }, { equals: [`@${empresaDe('loc_fase')}`, FASE.secuencia] }] }] },
                 ] },
                   {
@@ -142,6 +144,9 @@ const enviar = definicion(
                           { $select: 'loc_campanacorreoid', $top: 1 }),
                         Puede_salir: si({ or: [{ lessOrEquals: [`@${it('loc_paso')}`, 1] }, { greater: [`@length(outputs('Anterior_salio')?['body/value'])`, 0] }] },
                           cadena({
+                            // la propuesta (paso 1) lleva el PDF guardado en la empresa. Si el texto habla de un adjunto y no hay PDF,
+                            // la descarga falla y el correo queda en error: nunca sale sin él
+                            Con_pdf: si(LLEVA_PDF, { Descargar_pdf: dv('GetEntityFileImageFieldContent', { entityName: 'loc_campanaempresas', recordId: `@${it('_loc_campanaempresa_value')}`, fileImageFieldName: 'loc_propuestapdf' }) }),
                             Mensaje: compose({
                               // sale como el remitente de la campaña (info@): admin@ tiene «Enviar como» en ese buzón
                               from: { emailAddress: { address: `@coalesce(${campanaDe('loc_remitente')},'${REMITENTE}')` } },
@@ -150,6 +155,14 @@ const enviar = definicion(
                               toRecipients: [{ emailAddress: { address: `@${it('loc_para')}`, name: `@coalesce(${it('loc_nombrepara')},'')` } }],
                             }),
                             Crear_en_Outlook: graph('POST', 'https://graph.microsoft.com/v1.0/me/messages', "@{string(outputs('Mensaje'))}"),
+                            Con_adjunto: si(LLEVA_PDF, {
+                              Adjunto: compose({
+                                '@@odata.type': '#microsoft.graph.fileAttachment', contentType: 'application/pdf',
+                                name: `@{concat('Propuesta de locodea. para ', replace(replace(coalesce(${empresaDe('loc_empresa')},'vuestra empresa'),'/','-'),':',' '), '.pdf')}`,
+                                contentBytes: "@if(contains(string(body('Descargar_pdf')),'$content'), body('Descargar_pdf')?['$content'], base64(body('Descargar_pdf')))",
+                              }),
+                              Adjuntar: graph('POST', "https://graph.microsoft.com/v1.0/me/messages/@{body('Crear_en_Outlook')?['id']}/attachments", "@{string(outputs('Adjunto'))}", ok('Adjunto')),
+                            }),
                             Envio_real: si({ equals: [`@${campanaDe('loc_modo')}`, MODO_REAL] },
                               { Enviar: graph('POST', "https://graph.microsoft.com/v1.0/me/messages/@{body('Crear_en_Outlook')?['id']}/send", null) }),
                             Apuntar_salida: actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, {
@@ -165,7 +178,7 @@ const enviar = definicion(
                             Apuntar_error: {
                               ...actualizar('loc_campanacorreos', `@${it('loc_campanacorreoid')}`, {
                                 loc_estadocorreo: ESTADO.error,
-                                loc_error: "@{take(concat('Outlook no lo aceptó: ', string(coalesce(body('Crear_en_Outlook'), body('Enviar'), ''))), 3900)}",
+                                loc_error: "@{if(equals(actions('Con_pdf')?['status'],'Failed'),'No se pudo preparar el PDF de la propuesta: no hay ninguno guardado en la empresa o no se pudo descargar.',if(equals(actions('Con_adjunto')?['status'],'Failed'),take(concat('No se pudo adjuntar el PDF: ', string(body('Adjuntar'))),3900),take(concat('Outlook no lo aceptó: ', string(coalesce(body('Enviar'), body('Crear_en_Outlook'), ''))), 3900)))}",
                               }),
                               // corre si falla Crear (Envio_real queda «Skipped») o Enviar (Envio_real «Failed»)
                               runAfter: { Envio_real: ['Failed', 'TimedOut', 'Skipped'] },
@@ -204,9 +217,20 @@ const asunto = `toLower(coalesce(${t('subject')},''))`
 const remite = `toLower(coalesce(${t('from')},''))`
 const texto = `toLower(coalesce(${t('bodyPreview')},''))`
 
+const quote = s => `replace(${s},'''','''''')`
+// a veces preguntamos en info@empresa y contesta otra persona: vale si es del mismo dominio y sobre el mismo asunto
+const DOMINIOS_COMUNES = ['gmail.com', 'hotmail.com', 'hotmail.es', 'outlook.com', 'outlook.es', 'yahoo.es', 'yahoo.com', 'telefonica.net', 'movistar.es', 'icloud.com', 'live.com', 'locodea.com']
+const dominio = `last(split(${remite},'@'))`
+const asuntoLimpio = `trim(${["'re:'", "'rv:'", "'fw:'", "'fwd:'", "'res:'"].reduce((s, p) => `replace(${s},${p},'')`, asunto)})`
+const DEL_MISMO_DOMINIO = `if(or(contains(createArray(${DOMINIOS_COMUNES.map(d => `'${d}'`).join(',')}),${dominio}),less(length(${asuntoLimpio}),6)),'',concat(' or (endswith(loc_para,''@',${quote(dominio)},''') and endswith(loc_asunto,''',${quote(asuntoLimpio)},''') and loc_estadocorreo eq ${ESTADO.enviado})'))`
+// El id de conversación empieza por el buzón, así que el mismo hilo es distinto en admin@ (que envía) y en info@ (que recibe): se compara el final
+const HILO = `if(greater(length(coalesce(${t('conversationId')},'')),60),substring(${t('conversationId')},sub(length(${t('conversationId')}),24)),'sin-conversacion')`
+// acuses de recibo y ausencias: no son un sí
+const AUTOMATICAS = ['respuesta automática', 'mensaje automático', 'correo automático', 'automatic reply', 'automatically generated', 'generado automáticamente', 'no responda a este', 'no respondas a este', 'no conteste a este', 'do not reply', 'hemos recibido su', 'hemos recibido tu', 'hemos recibido correctamente', 'acuse de recibo', 'su mensaje ha sido recibido', 'gracias por contactar', 'gracias por ponerse en contacto', 'gracias por ponerte en contacto', 'nos pondremos en contacto', 'fuera de la oficina', 'out of office', 'estaré ausente', 'estoy de vacaciones', 'cerrado por vacaciones', 'cerrados por vacaciones', 'permaneceremos cerrad', 'permanecerá cerrad', 'ya no trabaja en', 'esta dirección de correo ya no', 'este correo ya no está']
+
 // lo que escribió, sin el correo citado debajo
 const respuesta = `first(split(first(split(first(split(first(split(first(split(first(split(${texto},'de:')),'from:')),'escribió:')),'wrote:')),'-----')),'_____'))`
-const NEGATIVAS = ['no nos interesa', 'no me interesa', 'no estamos interesad', 'no estoy interesad', 'no gracias', 'no, gracias', 'ahora no', 'no es el momento', 'no necesitamos', 'no queremos', 'no hace falta']
+const NEGATIVAS = ['no nos interesa', 'no me interesa', 'no estamos interesad', 'no estoy interesad', 'no gracias', 'no, gracias', 'ahora no', 'no es el momento', 'no necesitamos', 'no queremos', 'no hace falta', 'no estamos buscando', 'ya tenemos proveedor', 'ya trabajamos con', 'no procede', 'no es de nuestro interés', 'no es necesario']
 const faseEmpresa = `${primero('loc_CampanaEmpresa')}?['loc_fase']`
 const configCampana = `json(coalesce(${primero('loc_Campana')}?['loc_config'],'{}'))`
 const hoyMadrid = "convertFromUtc(utcNow(),'Romance Standard Time')"
@@ -216,18 +240,20 @@ const conPieSi = cuerpo => `@{if(contains(coalesce(${cuerpo},''),'Comunicación 
 const respuestasDe = disparador => definicion(
   { Al_llegar_un_correo: { type: 'OpenApiConnectionNotification', splitOn: "@triggerOutputs()?['body/value']", inputs: { ...disparador, authentication: auth } } },
   {
-    // por la conversación; si no, por quien escribe: alguien a quien ya le salió un correo de campaña
-    Correo_de_campana: listar('loc_campanacorreos', `loc_conversacionid eq '@{replace(coalesce(${t('conversationId')},'-'),'''','''''')}' or (loc_para eq '@{replace(coalesce(${t('from')},'-'),'''','''''')}' and loc_estadocorreo eq ${ESTADO.enviado})`, {
+    // primero, por la conversación (conteste quien conteste); si no, por quien escribe: alguien a quien ya le salió un correo de campaña
+    Por_hilo: listar('loc_campanacorreos', `endswith(loc_conversacionid,'@{${HILO}}')`, { $select: 'loc_campanacorreoid', $top: 1, $orderby: 'loc_enviadoel desc' }),
+    Correo_de_campana: listar('loc_campanacorreos', `@{if(greater(length(outputs('Por_hilo')?['body/value']),0),concat('loc_campanacorreoid eq ',first(outputs('Por_hilo')?['body/value'])?['loc_campanacorreoid']),concat('(loc_para eq ''',${quote(`coalesce(${t('from')},'-')`)},''' and loc_estadocorreo eq ${ESTADO.enviado})',${DEL_MISMO_DOMINIO}))}`, {
       $select: 'loc_campanacorreoid,loc_paso,_loc_campanaempresa_value', $top: 1, $orderby: 'loc_enviadoel desc',
-      $expand: 'loc_CampanaEmpresa($select=loc_fase),loc_Campana($select=loc_config)',
+      $expand: 'loc_CampanaEmpresa($select=loc_fase),loc_Campana($select=loc_config,loc_remitente)',
     }),
     Es_de_campana: si({ greater: ["@length(outputs('Correo_de_campana')?['body/value'])", 0] },
       cadena({
+        Escrito: compose(`@${respuesta}`),
         Tipo: compose({
-          automatica: `@or(contains(${asunto},'respuesta automática'),contains(${asunto},'automatic reply'),contains(${asunto},'fuera de la oficina'),contains(${asunto},'out of office'),startsWith(${asunto},'autoreply'))`,
+          automatica: `@or(contains(${asunto},'respuesta automática'),contains(${asunto},'automatic reply'),contains(${asunto},'fuera de la oficina'),contains(${asunto},'out of office'),startsWith(${asunto},'autoreply'),contains(${remite},'noreply'),contains(${remite},'no-reply'),equals(${remite},toLower(coalesce(${primero('loc_Campana')}?['loc_remitente'],'-'))),${AUTOMATICAS.map(a => `contains(outputs('Escrito'),'${a}')`).join(',')})`,
           rebote: `@or(contains(${remite},'mailer-daemon'),contains(${remite},'postmaster'),startsWith(${asunto},'undeliverable'),startsWith(${asunto},'no se puede entregar'),startsWith(${asunto},'no entregado'))`,
-          baja: `@or(startsWith(trim(${respuesta}),'baja'),contains(${respuesta},' baja'),contains(${respuesta},'darme de baja'),contains(${respuesta},'no me escrib'),contains(${respuesta},'no nos escrib'))`,
-          negativa: `@or(${NEGATIVAS.map(n => `contains(${respuesta},'${n}')`).join(',')})`,
+          baja: `@or(startsWith(trim(outputs('Escrito')),'baja'),contains(outputs('Escrito'),' baja'),contains(outputs('Escrito'),'darme de baja'),contains(outputs('Escrito'),'no me escrib'),contains(outputs('Escrito'),'no nos escrib'))`,
+          negativa: `@or(${NEGATIVAS.map(n => `contains(outputs('Escrito'),'${n}')`).join(',')})`,
         }),
         No_es_automatica: si({ equals: ["@outputs('Tipo')?['automatica']", false] },
           cadena({
@@ -278,10 +304,40 @@ const respuestasAdmin = respuestasDe({
   host: { apiId: '/providers/Microsoft.PowerApps/apis/shared_office365', connectionName: 'shared_office365', operationId: 'OnNewEmailV3' },
   parameters: { folderPath: 'Inbox', importance: 'Any', fetchOnlyWithAttachment: false, includeAttachments: false },
 })
-const respuestasInfo = respuestasDe({
-  host: { apiId: '/providers/Microsoft.PowerApps/apis/shared_office365', connectionName: 'shared_office365', operationId: 'SharedMailboxOnNewEmailV2' },
-  parameters: { mailboxAddress: BUZON_RESPUESTAS, folderId: 'Inbox', importance: 'Any', hasAttachments: false, includeAttachments: false },
-})
+
+/**
+ * info@ es un buzón compartido que también mira una persona: no admite avisos (la suscripción falla) y, si alguien mueve
+ * o borra la respuesta enseguida, mirando solo la bandeja se perdería. Por eso cada 3 minutos se repasan los correos de las
+ * dos últimas horas de TODO el buzón y se marca con una categoría cada respuesta de campaña antes de tratarla.
+ */
+const MARCA = 'Marketing · leído'
+const BUZON = `https://graph.microsoft.com/v1.0/users/${BUZON_RESPUESTAS}/messages`
+const respuestasInfo = (() => {
+  const deAdmin = JSON.parse(JSON.stringify(respuestasAdmin.actions).replaceAll("triggerOutputs()?['body/", "items('Cada_respuesta')?['"))
+  const { Por_hilo, Correo_de_campana, Es_de_campana } = deAdmin
+  return definicion(
+    { Cada_3_minutos: { type: 'Recurrence', recurrence: { frequency: 'Minute', interval: 3 } } },
+    {
+      Correos_recientes: graph('GET', `${BUZON}?$filter=receivedDateTime ge @{formatDateTime(addHours(utcNow(),-2),'yyyy-MM-ddTHH:mm:ssZ')} and isDraft eq false&$select=id,subject,from,bodyPreview,conversationId,categories&$orderby=receivedDateTime asc&$top=100`, null),
+      Sin_tratar: { type: 'Query', runAfter: {}, inputs: { from: "@coalesce(body('Correos_recientes')?['value'],createArray())",
+        where: `@and(not(equals(toLower(coalesce(item()?['from']?['emailAddress']?['address'],'${BUZON_RESPUESTAS}')),'${BUZON_RESPUESTAS}')),not(contains(string(coalesce(item()?['categories'],'')),'${MARCA}')))` } },
+      Respuestas: { type: 'Select', runAfter: {}, inputs: { from: "@body('Sin_tratar')", select: {
+        id: "@item()?['id']", subject: "@item()?['subject']", from: "@item()?['from']?['emailAddress']?['address']", bodyPreview: "@item()?['bodyPreview']", conversationId: "@item()?['conversationId']", categories: "@item()?['categories']" } } },
+      Cada_respuesta: {
+        type: 'Foreach', foreach: "@body('Respuestas')", runtimeConfiguration: { concurrency: { repetitions: 1 } },
+        actions: cadena({
+          Por_hilo: { ...Por_hilo, runAfter: {} },
+          Correo_de_campana: { ...Correo_de_campana, runAfter: {} },
+          // si no se puede marcar, no se trata: tratarla dos veces cancelaría la propuesta recién programada
+          Es_de_campana: { ...Es_de_campana, runAfter: {}, actions: cadena({
+            Marcar: graph('PATCH', `${BUZON}/@{items('Cada_respuesta')?['id']}`, `@{string(json(concat('{"categories":',string(union(coalesce(items('Cada_respuesta')?['categories'],createArray()),createArray('${MARCA}'))),'}')))}`),
+            ...Object.fromEntries(Object.entries(Es_de_campana.actions).map(([k, v], n) => [k, n ? v : { ...v, runAfter: {} }])),
+          }) },
+        }),
+      },
+    },
+  )
+})()
 
 const FLUJOS = [
   ['Marketing · enviar correos', enviar],

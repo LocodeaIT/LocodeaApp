@@ -72,6 +72,9 @@ export interface Campana {
   activa: boolean
 }
 
+/** Descarga el PDF guardado en la empresa (columna de archivo de Dataverse), con la sesión de Microsoft 365 del navegador. */
+export const enlacePdf = (empresaId: string): string => `https://locodea.crm4.dynamics.com/api/data/v9.2/loc_campanaempresas(${empresaId})/loc_propuestapdf/$value`
+
 export interface EmpresaCampana {
   id: string
   campanaId: string | null
@@ -93,6 +96,8 @@ export interface EmpresaCampana {
   tipoPropuesta: string
   tituloPropuesta: string
   propuestaUrl: string
+  /** Hay una propuesta en PDF guardada en Dataverse (loc_propuestapdf). Solo lectura: la sube cargar.mjs y la adjunta Power Automate. */
+  tienePdf: boolean
   maquetaUrl: string
   mensajePermiso: string
   guion: string
@@ -171,6 +176,7 @@ export const CATALOGO: { codigo: string; nombre: string; para: string }[] = [
   { codigo: 'entregas', nombre: 'Entregas con albarán digital', para: 'Transporte y reparto' },
   { codigo: 'panel-gerencia', nombre: 'Panel de una página para gerencia', para: 'Cualquier pyme' },
   { codigo: 'asistente-web', nombre: 'Asistente de preguntas y portal de cliente', para: 'Servicios profesionales' },
+  { codigo: 'programas-medida', nombre: 'Programas a medida (propuesta en PDF)', para: 'Industria y pymes' },
   { codigo: 'semaforo', nombre: 'Auditoría semáforo en vídeo', para: 'Sin señal clara' },
 ]
 
@@ -218,7 +224,7 @@ export function campanaVacia(): Omit<Campana, 'id'> {
 export function empresaVacia(): Omit<EmpresaCampana, 'id' | 'creadoEl'> {
   return {
     campanaId: null, empresa: '', web: '', sector: '', municipio: '', empleados: null, contacto: '', cargo: '', correo: '', telefono: '', linkedin: '',
-    fase: 'cargada', puntuacion: null, senales: '', investigacion: '', tipoPropuesta: '', tituloPropuesta: '', propuestaUrl: '', maquetaUrl: '',
+    fase: 'cargada', puntuacion: null, senales: '', investigacion: '', tipoPropuesta: '', tituloPropuesta: '', propuestaUrl: '', tienePdf: false, maquetaUrl: '',
     mensajePermiso: '', guion: '', permisoCanal: null, permisoFecha: null, permisoNota: '', fechaRespuesta: null, respuesta: '', notas: '',
   }
 }

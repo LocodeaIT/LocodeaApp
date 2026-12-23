@@ -75,7 +75,7 @@
               "$filter": "loc_estadocorreo eq 412000751 and loc_programadopara le @{utcNow()}",
               "$orderby": "loc_programadopara asc",
               "$top": 1,
-              "$expand": "loc_Campana($select=loc_enmarcha,loc_modo,loc_remitente,loc_config),loc_CampanaEmpresa($select=loc_fase,loc_correo,loc_propuestaurl)"
+              "$expand": "loc_Campana($select=loc_enmarcha,loc_modo,loc_remitente,loc_config),loc_CampanaEmpresa($select=loc_empresa,loc_fase,loc_correo,loc_propuestaurl,loc_propuestapdf)"
             },
             "authentication": "@parameters('$authentication')"
           }
@@ -105,7 +105,7 @@
                       {
                         "not": {
                           "equals": [
-                            "@trim(coalesce(items('Cada_correo')?['loc_CampanaEmpresa']?['loc_propuestaurl'],''))",
+                            "@trim(concat(coalesce(items('Cada_correo')?['loc_CampanaEmpresa']?['loc_propuestaurl'],''),coalesce(items('Cada_correo')?['loc_CampanaEmpresa']?['loc_propuestapdf'],'')))",
                             ""
                           ]
                         }
@@ -289,6 +289,60 @@
                               ]
                             },
                             "actions": {
+                              "Con_pdf": {
+                                "type": "If",
+                                "expression": {
+                                  "and": [
+                                    {
+                                      "equals": [
+                                        "@items('Cada_correo')?['loc_paso']",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "or": [
+                                        {
+                                          "not": {
+                                            "equals": [
+                                              "@coalesce(items('Cada_correo')?['loc_CampanaEmpresa']?['loc_propuestapdf'],'')",
+                                              ""
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "contains": [
+                                            "@toLower(coalesce(items('Cada_correo')?['loc_cuerpo'],''))",
+                                            "adjunt"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "actions": {
+                                  "Descargar_pdf": {
+                                    "type": "OpenApiConnection",
+                                    "runAfter": {},
+                                    "inputs": {
+                                      "host": {
+                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                        "connectionName": "shared_commondataserviceforapps",
+                                        "operationId": "GetEntityFileImageFieldContent"
+                                      },
+                                      "parameters": {
+                                        "entityName": "loc_campanaempresas",
+                                        "recordId": "@items('Cada_correo')?['_loc_campanaempresa_value']",
+                                        "fileImageFieldName": "loc_propuestapdf"
+                                      },
+                                      "authentication": "@parameters('$authentication')"
+                                    }
+                                  }
+                                },
+                                "else": {
+                                  "actions": {}
+                                },
+                                "runAfter": {}
+                              },
                               "Mensaje": {
                                 "type": "Compose",
                                 "inputs": {
@@ -311,7 +365,11 @@
                                     }
                                   ]
                                 },
-                                "runAfter": {}
+                                "runAfter": {
+                                  "Con_pdf": [
+                                    "Succeeded"
+                                  ]
+                                }
                               },
                               "Crear_en_Outlook": {
                                 "type": "OpenApiConnection",
@@ -334,6 +392,80 @@
                                     "Body": "@{string(outputs('Mensaje'))}"
                                   },
                                   "authentication": "@parameters('$authentication')"
+                                }
+                              },
+                              "Con_adjunto": {
+                                "type": "If",
+                                "expression": {
+                                  "and": [
+                                    {
+                                      "equals": [
+                                        "@items('Cada_correo')?['loc_paso']",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "or": [
+                                        {
+                                          "not": {
+                                            "equals": [
+                                              "@coalesce(items('Cada_correo')?['loc_CampanaEmpresa']?['loc_propuestapdf'],'')",
+                                              ""
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "contains": [
+                                            "@toLower(coalesce(items('Cada_correo')?['loc_cuerpo'],''))",
+                                            "adjunt"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "actions": {
+                                  "Adjunto": {
+                                    "type": "Compose",
+                                    "inputs": {
+                                      "@@odata.type": "#microsoft.graph.fileAttachment",
+                                      "contentType": "application/pdf",
+                                      "name": "@{concat('Propuesta de locodea. para ', replace(replace(coalesce(items('Cada_correo')?['loc_CampanaEmpresa']?['loc_empresa'],'vuestra empresa'),'/','-'),':',' '), '.pdf')}",
+                                      "contentBytes": "@if(contains(string(body('Descargar_pdf')),'$content'), body('Descargar_pdf')?['$content'], base64(body('Descargar_pdf')))"
+                                    },
+                                    "runAfter": {}
+                                  },
+                                  "Adjuntar": {
+                                    "type": "OpenApiConnection",
+                                    "runAfter": {
+                                      "Adjunto": [
+                                        "Succeeded"
+                                      ]
+                                    },
+                                    "inputs": {
+                                      "host": {
+                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                        "connectionName": "shared_office365",
+                                        "operationId": "HttpRequest"
+                                      },
+                                      "parameters": {
+                                        "Uri": "https://graph.microsoft.com/v1.0/me/messages/@{body('Crear_en_Outlook')?['id']}/attachments",
+                                        "Method": "POST",
+                                        "ContentType": "application/json",
+                                        "CustomHeader1": "Prefer: IdType=\"ImmutableId\"",
+                                        "Body": "@{string(outputs('Adjunto'))}"
+                                      },
+                                      "authentication": "@parameters('$authentication')"
+                                    }
+                                  }
+                                },
+                                "else": {
+                                  "actions": {}
+                                },
+                                "runAfter": {
+                                  "Crear_en_Outlook": [
+                                    "Succeeded"
+                                  ]
                                 }
                               },
                               "Envio_real": {
@@ -368,7 +500,7 @@
                                   "actions": {}
                                 },
                                 "runAfter": {
-                                  "Crear_en_Outlook": [
+                                  "Con_adjunto": [
                                     "Succeeded"
                                   ]
                                 }
@@ -454,7 +586,7 @@
                                     "entityName": "loc_campanacorreos",
                                     "recordId": "@items('Cada_correo')?['loc_campanacorreoid']",
                                     "item/loc_estadocorreo": 412000755,
-                                    "item/loc_error": "@{take(concat('Outlook no lo aceptó: ', string(coalesce(body('Crear_en_Outlook'), body('Enviar'), ''))), 3900)}"
+                                    "item/loc_error": "@{if(equals(actions('Con_pdf')?['status'],'Failed'),'No se pudo preparar el PDF de la propuesta: no hay ninguno guardado en la empresa o no se pudo descargar.',if(equals(actions('Con_adjunto')?['status'],'Failed'),take(concat('No se pudo adjuntar el PDF: ', string(body('Adjuntar'))),3900),take(concat('Outlook no lo aceptó: ', string(coalesce(body('Enviar'), body('Crear_en_Outlook'), ''))), 3900)))}"
                                   },
                                   "authentication": "@parameters('$authentication')"
                                 }

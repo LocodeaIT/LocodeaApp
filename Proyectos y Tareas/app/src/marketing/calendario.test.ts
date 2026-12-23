@@ -107,6 +107,10 @@ describe('la pregunta (correo 0)', () => {
     const p = planificar(campana(), es, cs, LUNES)
     expect([...p.horas.keys()]).toEqual(['a0'])
   })
+  it('con la propuesta en PDF también sale, aunque no haya enlace', () => {
+    const p = planificar(campana(), [sinPermiso('a', { propuestaUrl: '', tienePdf: true })], [correo('a0', 'a', 0)], LUNES)
+    expect(p.horas.has('a0')).toBe(true)
+  })
   it('sin propuesta publicada o sin correo, no sale', () => {
     const es = [sinPermiso('a', { propuestaUrl: '' }), sinPermiso('b', { correo: '' })]
     const p = planificar(campana(), es, [correo('a0', 'a', 0), correo('b0', 'b', 0)], LUNES)
@@ -172,5 +176,15 @@ describe('correos sin terminar', () => {
     const p = planificar(campana(), [empresa('a')], cs, LUNES)
     expect(p.horas.size).toBe(0)
     expect(p.sinHueco).toEqual(['a1'])
+  })
+})
+
+describe('revisor: falsos avisos', () => {
+  const cuerpo = 'Hola,\n\nHe visto que fabricáis cajas de engranajes desde 1914 en Getafe. Os he preparado una propuesta con programas a vuestra medida para el montaje y las entregas.\n\n¿Os la mando?'
+  it('el nombre de la empresa en mayúsculas y un año no son errores; un precio sí', () => {
+    const r = revisar({ asunto: 'montaje y entregas en CICAR', cuerpo, paso: 0, empresa: 'CICAR' })
+    expect(r.errores.join(' ')).not.toMatch(/mayúsculas|precio/)
+    expect(revisar({ asunto: 'OFERTA para CICAR', cuerpo, paso: 0, empresa: 'CICAR' }).errores.join(' ')).toMatch(/mayúsculas/)
+    expect(revisar({ asunto: 'montaje', cuerpo: cuerpo.replace('desde 1914', 'desde 1.914'), paso: 0, empresa: 'CICAR' }).errores.join(' ')).toMatch(/precio/)
   })
 })

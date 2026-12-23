@@ -104,6 +104,11 @@ const opciones = (esquema, nombre, valores) => ({
   },
 })
 
+const archivo = (esquema, nombre, kb = 10240) => ({
+  '@odata.type': 'Microsoft.Dynamics.CRM.FileAttributeMetadata', SchemaName: esquema, DisplayName: etiqueta(nombre),
+  RequiredLevel: nivel(false), MaxSizeInKB: kb,
+})
+
 const siNo = (esquema, nombre) => ({
   '@odata.type': 'Microsoft.Dynamics.CRM.BooleanAttributeMetadata', SchemaName: esquema, DisplayName: etiqueta(nombre),
   RequiredLevel: nivel(false), DefaultValue: false,
@@ -156,6 +161,7 @@ const TABLAS = [
       texto('loc_Telefono', 'Teléfono', 50), texto('loc_Linkedin', 'LinkedIn de la persona', 300),
       memo('loc_Senales', 'Señales detectadas', 4000), memo('loc_Investigacion', 'Investigación (markdown)', 100000),
       texto('loc_TipoPropuesta', 'Desarrollo gratuito propuesto', 100), texto('loc_TituloPropuesta', 'Título de la propuesta', 300),
+      archivo('loc_PropuestaPdf', 'Propuesta en PDF (se adjunta al primer correo con permiso)'),
       texto('loc_PropuestaUrl', 'Enlace a la propuesta', 500), texto('loc_MaquetaUrl', 'Enlace a la maqueta', 500),
       memo('loc_MensajePermiso', 'Mensaje para pedir permiso', 4000), memo('loc_Guion', 'Guion de llamada o visita', 4000),
       opciones('loc_PermisoCanal', 'Permiso: canal', O.canal), fecha('loc_PermisoFecha', 'Permiso: fecha'),

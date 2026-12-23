@@ -134,18 +134,21 @@ export function puedeRecibir(e: EmpresaCampana): boolean {
   return !!e.permisoCanal && !!e.permisoFecha && !!e.correo && !FASES_CERRADAS.includes(e.fase)
 }
 
+/** La propuesta está lista si hay un PDF guardado (se adjunta) o un enlace publicado. */
+export const tienePropuesta = (e: Pick<EmpresaCampana, 'propuestaUrl' | 'tienePdf'>): boolean => e.tienePdf || !!e.propuestaUrl.trim()
+
 /** Lo que le falta a una empresa para que salga la pregunta (vacío = lista). */
 export function faltaPara(e: EmpresaCampana, correos: CorreoCampana[]): string[] {
   const f: string[] = []
-  if (!e.propuestaUrl.trim()) f.push('la propuesta publicada')
+  if (!tienePropuesta(e)) f.push('la propuesta')
   if (!e.correo.trim()) f.push('el correo de la persona')
   if (!e.permisoFecha && !correos.some(c => c.empresaId === e.id && c.paso === 0)) f.push('la pregunta escrita')
   return f
 }
 
-/** A quien se le puede mandar la pregunta: propuesta publicada, correo y sin permiso todavía. */
+/** A quien se le puede mandar la pregunta: propuesta lista (PDF o enlace), correo y sin permiso todavía. */
 export function puedePreguntar(e: EmpresaCampana): boolean {
-  return e.fase === 'propuesta' && !e.permisoFecha && !!e.correo && !!e.propuestaUrl.trim()
+  return e.fase === 'propuesta' && !e.permisoFecha && !!e.correo && tienePropuesta(e)
 }
 
 /**

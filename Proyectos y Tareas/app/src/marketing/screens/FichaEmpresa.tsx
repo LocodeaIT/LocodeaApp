@@ -7,7 +7,7 @@ import { ArrowLeft, ExternalLink, MessageSquareReply, ShieldCheck, ShieldOff, Tr
 import { Campo, confirmar } from '../../ui/basicos'
 import { useMarketing } from '../store'
 import type { CorreoCampana, EmpresaCampana, Fase } from '../types'
-import { CATALOGO, ETIQUETA_CANAL, ETIQUETA_FASE, FASES, nombrePaso } from '../types'
+import { CATALOGO, ETIQUETA_CANAL, ETIQUETA_FASE, FASES, enlacePdf, nombrePaso } from '../types'
 import { revisar } from '../revisor'
 import { ChipCorreo, ChipFase, fechaHoraCorta } from './comunes'
 import { ModalPermiso } from './PantallaMarketing'
@@ -76,6 +76,7 @@ export function FichaEmpresa({ empresa, onVolver }: { empresa: EmpresaCampana; o
               <Campo label="Maqueta (enlace)"><input value={e.maquetaUrl} onChange={ev => pon('maquetaUrl', ev.target.value)} /></Campo>
             </div>
             <div className="mk-enlaces">
+              {e.tienePdf && <a href={enlacePdf(e.id)} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Abrir la propuesta en PDF</a>}
               {e.propuestaUrl && <a href={e.propuestaUrl} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Ver propuesta</a>}
               {e.maquetaUrl && <a href={e.maquetaUrl} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Ver maqueta</a>}
             </div>

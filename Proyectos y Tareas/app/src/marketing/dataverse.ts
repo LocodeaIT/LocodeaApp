@@ -73,7 +73,7 @@ const leerEmpresa = (f: Fila): EmpresaCampana => ({
   municipio: txt(f.loc_municipio), empleados: numero(f.loc_empleados), contacto: txt(f.loc_contacto), cargo: txt(f.loc_cargo), correo: txt(f.loc_correo),
   telefono: txt(f.loc_telefono), linkedin: txt(f.loc_linkedin), fase: DE_FASE[f.loc_fase] ?? 'cargada', puntuacion: numero(f.loc_puntuacion),
   senales: txt(f.loc_senales), investigacion: txt(f.loc_investigacion), tipoPropuesta: txt(f.loc_tipopropuesta), tituloPropuesta: txt(f.loc_titulopropuesta),
-  propuestaUrl: txt(f.loc_propuestaurl), maquetaUrl: txt(f.loc_maquetaurl), mensajePermiso: txt(f.loc_mensajepermiso), guion: txt(f.loc_guion),
+  propuestaUrl: txt(f.loc_propuestaurl), tienePdf: !!f.loc_propuestapdf, maquetaUrl: txt(f.loc_maquetaurl), mensajePermiso: txt(f.loc_mensajepermiso), guion: txt(f.loc_guion),
   permisoCanal: DE_CANAL[f.loc_permisocanal] ?? null, permisoFecha: soloFecha(f.loc_permisofecha), permisoNota: txt(f.loc_permisonota),
   fechaRespuesta: nulo(f.loc_fecharespuesta), respuesta: txt(f.loc_respuesta), notas: txt(f.loc_notas), creadoEl: txt(f.createdon),
 })
@@ -95,8 +95,9 @@ function columnasEmpresa(e: Partial<EmpresaCampana>): Record<string, unknown> {
   return m
 }
 
-const leerCorreo = (f: Fila): CorreoCampana => ({
-  id: f.loc_campanacorreoid, empresaId: f._loc_campanaempresa_value ?? '', campanaId: f._loc_campana_value ?? null, paso: Number(f.loc_paso) || 1,
+export const leerCorreo = (f: Fila): CorreoCampana => ({
+  id: f.loc_campanacorreoid, empresaId: f._loc_campanaempresa_value ?? '', campanaId: f._loc_campana_value ?? null, paso: numero(f.loc_paso) ?? 1, // el 0 es la pregunta: no vale «|| 1»
+ 
   diasTras: Number(f.loc_diastras) || 0, asunto: txt(f.loc_asunto), cuerpo: txt(f.loc_cuerpo), para: txt(f.loc_para), nombrePara: txt(f.loc_nombrepara),
   estado: DE_ESTADO[f.loc_estadocorreo] ?? 'esperando', programadoPara: nulo(f.loc_programadopara), enviadoEl: nulo(f.loc_enviadoel),
   conversacionId: txt(f.loc_conversacionid), error: txt(f.loc_error),

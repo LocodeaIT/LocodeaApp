@@ -41,7 +41,7 @@ function semilla(): Datos {
       contacto: 'Lucía Martín', cargo: 'Gerente', correo: 'lucia@talleresribera.example', fase: 'propuesta', puntuacion: 82,
       senales: '· Oferta de empleo de administrativo para «pasar partes a Excel».\n· 4 reseñas de clientes que se quejan de esperar el parte firmado.',
       investigacion: 'Mantenimiento de climatización e instalaciones en naves del Corredor. 3 furgonetas, cada parte va por su lado.',
-      tipoPropuesta: 'parte-mantenimiento', tituloPropuesta: 'Parte de trabajo con firma para Talleres Ribera', propuestaUrl: 'https://example.com/ribera', maquetaUrl: 'https://example.com/ribera/maqueta',
+      tipoPropuesta: 'parte-mantenimiento', tituloPropuesta: 'Parte de trabajo con firma para Talleres Ribera', propuestaUrl: 'https://example.com/ribera', tienePdf: false, maquetaUrl: 'https://example.com/ribera/maqueta',
       mensajePermiso: 'Hola Lucía, he visto que buscáis a alguien para pasar los partes a Excel. Os he preparado una maqueta de parte en el móvil con firma del cliente. ¿Te la mando por correo?',
       guion: '1. Presentación en una frase.\n2. «He visto la oferta de administrativo…»\n3. Pedir permiso para mandar la maqueta.' }),
     empresa(2, { empresa: 'Distribuciones Nara', sector: 'Distribución alimentaria', municipio: 'Torrejón de Ardoz', empleados: 60, contacto: 'Andrés Gil', cargo: 'Director de operaciones',

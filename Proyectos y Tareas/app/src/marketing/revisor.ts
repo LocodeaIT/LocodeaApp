@@ -76,7 +76,7 @@ export function revisar({ asunto = '', cuerpo = '', paso = 1, empresa = '', conP
     if (!asunto.trim()) errores.push('Falta el asunto.');
     if (pa > REGLAS.asunto.palabrasMax || asunto.length > REGLAS.asunto.caracteresMax) avisos.push(`Asunto largo (${pa} palabras). Mejor 2-5 palabras, como lo escribiría un compañero.`);
     if (/^\s*(re|rv|fw|fwd)\s*:/i.test(asunto)) errores.push('El primer correo no puede llevar un «RE:» o «RV:» falso.');
-    if (/[A-ZÁÉÍÓÚÑ]{4,}/.test(asunto)) errores.push('Asunto con palabras en mayúsculas.');
+    if (/[A-ZÁÉÍÓÚÑ]{4,}/.test(empresa ? asunto.split(empresa).join('') : asunto)) errores.push('Asunto con palabras en mayúsculas.');
     if (/[!¡]/.test(asunto) || EMOJI.test(asunto)) errores.push('Asunto con exclamaciones o emojis.');
     if (empresa && !empresa.toLowerCase().split(/[ ,.()]+/).filter(p => p.length > 3 && !['laboratorios', 'talleres', 'grupo', 'industrias', 'transportes', 'construcciones'].includes(p)).concat(empresa.toLowerCase().split(/[ ,]/)[0]).some(p => texto.includes(p))) avisos.push(`No se menciona a ${empresa}: el correo debe notarse escrito para ellos.`);
   }
@@ -91,10 +91,10 @@ export function revisar({ asunto = '', cuerpo = '', paso = 1, empresa = '', conP
   const enlacesMax = esPregunta ? 0 : conPermiso || paso >= 1 ? 1 : 0;
   if (enlaces.length > enlacesMax) (enlaces.length > 1 || esPregunta ? errores : avisos).push(esPregunta ? 'La pregunta va sin enlaces: un enlace en el primer correo lo manda a correo no deseado. La propuesta sale cuando contestan.' : `${enlaces.length} enlace(s): cuando ya te han dado permiso, como mucho uno.`);
   if (esPregunta && /\{\{\w+\}\}/.test(asunto + cuerpo)) errores.push('La pregunta no lleva {{propuesta}} ni {{maqueta}}: los enlaces van en el correo 1.');
-  if (/adjunt/i.test(nucleo) && esPrimero) avisos.push('Habla de un adjunto: en el primer correo no se adjunta nada (lo filtran y pesa en la entrada).');
+  if (/adjunt/i.test(nucleo) && esPregunta) avisos.push('Habla de un adjunto: en la pregunta no se adjunta nada. La propuesta en PDF sale cuando contestan que sí.');
 
   // Precios (regla de locodea.)
-  if (/€|\beuros?\b|\bdesde \d|precio cerrado|a precio de/i.test(cuerpo)) errores.push('Aparece un precio o una fórmula de precio: en la prospección no se habla de importes.');
+  if (/€|\beuros?\b|\bdesde (?!(1[89]|20)\d\d\b(?![.,]\d))(?!las? \d)\d|precio cerrado|a precio de/i.test(cuerpo)) errores.push('Aparece un precio o una fórmula de precio: en la prospección no se habla de importes.');
   if (/\bpapel(es|eo)?\b|sin papeles?|a limpio/i.test(asunto + cuerpo)) errores.push('Habla de papel: el mensaje de locodea. es digitalizar sus sistemas con Microsoft, con programas suyos y a su medida (references/mensaje.md).');
 
   // Marca
