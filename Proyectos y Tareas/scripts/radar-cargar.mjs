@@ -46,6 +46,7 @@ const cfg = leer('config/fuentes.json')
 const { ejecucion, posts } = leer('data/posts.json')
 const seleccion = leer('data/ideas.json', { ideas: [] })
 const auto = leer('data/ideas-auto.json', { ideas: [] })
+if (args.includes('--leer') && !ejecucion?.perfilesLeidos) { console.error('✖ LinkedIn no ha respondido: no se sube nada.'); process.exit(1) }
 if (!ejecucion || !posts?.length) throw new Error('El radar no tiene ninguna lectura con publicaciones.')
 
 // LinkedIn tapa con asteriscos el titular de algunos perfiles

@@ -6,7 +6,7 @@ const PATRONES = { 'lo-construi': 'Lo he construido', novedad: 'Novedad de produ
 const TEMAS = [{ id: 'power-apps', nombre: 'Power Apps' }, { id: 'power-bi', nombre: 'Power BI y Fabric' }, { id: 'ia', nombre: 'IA' }]
 
 export function lecturaDemo(): Lectura {
-  const ahora = Date.now()
+  const ahora = Date.now() - 8 * 864e5
   const hace = (dias: number) => new Date(ahora - dias * 864e5).toISOString()
   const formatos = Object.keys(FORMATOS), patrones = Object.keys(PATRONES)
   const publicaciones: Publicacion[] = Array.from({ length: 30 }, (_, i) => {

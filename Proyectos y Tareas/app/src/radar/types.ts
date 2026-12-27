@@ -84,6 +84,19 @@ export const ESTADO_IDEA: Record<EstadoIdea, string> = {
 }
 export const ESTADOS_IDEA = Object.keys(ESTADO_IDEA) as EstadoIdea[]
 
+/** Petición de lectura nueva: la escribe el botón y la atiende scripts/radar-vigilante.mjs. */
+export interface Actualizacion {
+  estado: 'pedida' | 'leyendo' | 'hecha' | 'error'
+  pedidaEl?: string
+  pedidaPor?: string
+  cambiadoEl?: string
+  terminadaEl?: string
+  fase?: string
+  hecho?: number
+  total?: number
+  error?: string
+}
+
 /** Lo que el equipo apunta sobre una publicación o una idea. */
 export interface Marca {
   /** Fila de loc_radar; vacío si todavía no se ha guardado. */

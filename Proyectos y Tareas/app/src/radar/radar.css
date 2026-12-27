@@ -1,5 +1,11 @@
 /* Radar de contenido */
 .rad-lectura, .rad-tenue { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
+.rad-motivo { margin: -14px 0 20px; }
+.rad-actualizacion { display: grid; gap: 10px; padding: 14px 20px; margin-bottom: 20px; font-size: 14px; line-height: 1.5; }
+.rad-actualizacion.aviso { background: var(--aviso-suave); box-shadow: none; }
+.rad-gira { animation: rad-gira 1.4s linear infinite; }
+@keyframes rad-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rad-gira { animation: none; } }
 .rad-cargando { display: flex; align-items: center; gap: 12px; color: var(--muted); }
 /* en el móvil las pestañas se deslizan; el relleno deja sitio a la raya de la activa */
 .rad-pestanas { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-bottom: 1px; }

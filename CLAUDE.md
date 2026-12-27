@@ -156,6 +156,11 @@ pushear a continuación, antes de dar la tarea por terminada.
   (`node scripts/radar-esquema.mjs`): una fila «lectura» con todo el JSON, que
   se sustituye en cada carga, y una fila «marca» por publicación o idea con lo
   que apunta el equipo, que la carga no toca. Si falta la tabla, la pantalla lo dice.
+  El botón «Actualizar» escribe una petición en la fila «estado»;
+  `scripts/radar-vigilante.mjs`, en el PC de Jesús, la recoge cada minuto, lee y
+  apunta el progreso (`radar-vigilante-instalar.ps1` lo deja en el arranque,
+  `-Quitar` lo quita). Mínimo 12 h entre lecturas: el valor está en el vigilante
+  y en `app/src/radar/actualizacion.ts`, y va igual en los dos.
 - Los scripts de Dataverse llaman al CLI con `npx -y @microsoft/dataverse`; en
   Windows conviene `$env:DATAVERSE_CLI=<ruta a bin/dataverse.js>` para que
   los `&` de las consultas OData no pasen por cmd.

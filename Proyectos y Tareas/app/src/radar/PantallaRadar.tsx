@@ -4,15 +4,16 @@
  * publicación o una idea se pasa a Contenido con un botón, sin copiar nada.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Bookmark, BookmarkCheck, CalendarPlus, Copy, ExternalLink, Info, Radar, Search } from 'lucide-react'
+import { Bookmark, BookmarkCheck, CalendarPlus, Copy, ExternalLink, Info, Radar, RefreshCw, Search } from 'lucide-react'
 import { useApp } from '../store'
-import { Modal, Segmentado, Vacio } from '../ui/basicos'
+import { Modal, Progreso, Segmentado, Vacio } from '../ui/basicos'
 import { Select } from '../ui/Select'
 import { fechaHora, iniciales } from '../crm/formato'
 import type { Contenido } from '../domain/types'
 import { radarRepo } from './datos'
 import { FILTROS, contar, enlaceLinkedin, enPeriodo, filtrar, piezaDePublicacion, type Filtros, type Orden } from './analisis'
-import type { Lectura, Marca, Marcas, Publicacion } from './types'
+import type { Actualizacion, Lectura, Marca, Marcas, Publicacion } from './types'
+import { vistaActualizacion } from './actualizacion'
 import { IDIOMAS, clavePost } from './types'
 import { Ideas } from './Ideas'
 import { Creadores, Patrones } from './Patrones'
@@ -21,19 +22,23 @@ import './radar.css'
 
 type Pestana = 'publicaciones' | 'ideas' | 'patrones' | 'creadores'
 const POR_PAGINA = 24
+/** Cada cuánto se mira cómo va una actualización pedida. */
+const MIRAR_CADA = import.meta.env.VITE_DEMO === '1' ? 1500 : 10_000
 const ORDENES: { valor: Orden; etiqueta: string }[] = [
   { valor: 'puntos', etiqueta: 'Puntuación' }, { valor: 'reacciones', etiqueta: 'Reacciones' }, { valor: 'comentarios', etiqueta: 'Comentarios' },
   { valor: 'multiplo', etiqueta: 'Veces sobre su media' }, { valor: 'velocidad', etiqueta: 'Velocidad' }, { valor: 'fecha', etiqueta: 'Más recientes' },
 ]
 
 export default function PantallaRadar() {
-  const { avisar, datos, guardarContenido, contenidoBase, setPantalla } = useApp()
+  const { avisar, yo, datos, guardarContenido, contenidoBase, setPantalla } = useApp()
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando')
   const [lectura, setLectura] = useState<Lectura | null>(null)
   const [marcas, setMarcas] = useState<Marcas>({})
   const [pestana, setPestana] = useState<Pestana>('publicaciones')
   const [abierta, setAbierta] = useState<Publicacion | null>(null)
   const [ayuda, setAyuda] = useState(false)
+  const [actualizacion, setActualizacion] = useState<Actualizacion | null>(null)
+  const [pidiendo, setPidiendo] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -42,6 +47,42 @@ export default function PantallaRadar() {
       .catch(() => { if (vivo) setEstado('error') })
     return () => { vivo = false }
   }, [])
+
+  // al entrar se mira si hay una en marcha (la pudo pedir otra persona); si falla, el radar se ve igual
+  useEffect(() => {
+    let vivo = true
+    radarRepo.actualizacion().then(a => { if (vivo) setActualizacion(a) }).catch(() => undefined)
+    return () => { vivo = false }
+  }, [])
+
+  const vista = vistaActualizacion(actualizacion, lectura?.fecha ?? null)
+  const activa = vista.activa
+  useEffect(() => {
+    if (!activa) return
+    let vivo = true
+    const mirar = async () => {
+      try {
+        const a = await radarRepo.actualizacion()
+        if (!vivo) return
+        if (a?.estado === 'hecha') {
+          const r = await radarRepo.cargar()
+          if (!vivo) return
+          setLectura(r.lectura); setMarcas(r.marcas)
+          avisar('Radar actualizado')
+        }
+        setActualizacion(a)
+      } catch { /* un corte de red: se vuelve a mirar en la siguiente vuelta */ }
+    }
+    const t = setInterval(() => void mirar(), MIRAR_CADA)
+    return () => { vivo = false; clearInterval(t) }
+  }, [activa, avisar])
+
+  const actualizar = async () => {
+    setPidiendo(true)
+    try { setActualizacion(await radarRepo.pedirActualizacion(yo?.nombre ?? '')) }
+    catch { avisar('No se ha podido pedir la actualización', 'error') }
+    finally { setPidiendo(false) }
+  }
 
   /** Guarda un cambio; si Dataverse falla, la pantalla vuelve a como estaba. */
   const marcar = useCallback(async (clave: string, cambios: Partial<Marca>): Promise<boolean> => {
@@ -84,17 +125,27 @@ export default function PantallaRadar() {
           <h1>Radar de contenido.</h1>
           <div className="sub">Las publicaciones de LinkedIn sobre Power Platform e IA que más destacan, y cómo llevarlas a un post de locodea.</div>
         </div>
-        {lectura && (
+        {estado === 'listo' && (
           <div className="acciones">
-            <span className="rad-lectura">Leído {haceDias(lectura.fecha)}</span>
-            <button className="btn" onClick={() => setAyuda(true)}><Info size={16} /> Cómo funciona</button>
+            {lectura && <span className="rad-lectura">Leído {haceDias(lectura.fecha)}</span>}
+            {lectura && <button className="btn" onClick={() => setAyuda(true)}><Info size={16} /> Cómo funciona</button>}
+            <button className="btn acento" disabled={!vista.puedePedir || pidiendo} title={vista.motivo || 'Leer LinkedIn otra vez (unos 15 minutos)'} onClick={() => void actualizar()}>
+              <RefreshCw size={16} className={activa ? 'rad-gira' : ''} /> {activa ? 'Actualizando' : 'Actualizar'}
+            </button>
           </div>
         )}
       </div>
+      {estado === 'listo' && !vista.puedePedir && !activa && <p className="rad-tenue rad-motivo">{vista.motivo}</p>}
+      {vista.texto && (
+        <div className={`tarjeta rad-actualizacion ${vista.tono}`} role="status">
+          <span>{vista.texto}</span>
+          {vista.pct !== null && <Progreso pct={vista.pct} />}
+        </div>
+      )}
 
       {estado === 'cargando' ? <div className="tarjeta padded rad-cargando"><div className="spinner" /> Cargando el radar…</div>
         : estado === 'error' ? <div className="tarjeta"><Vacio icono={<Radar size={36} />} titulo="No se ha podido abrir el radar" texto="Puede que falte su tabla en el entorno (scripts/radar-esquema.mjs) o que haya fallado la conexión. El resto de la app funciona igual." /></div>
-        : !lectura ? <div className="tarjeta"><Vacio icono={<Radar size={36} />} titulo="Todavía no hay ninguna lectura" texto="Se sube desde el ordenador con scripts/radar-cargar.mjs." /></div>
+        : !lectura ? <div className="tarjeta"><Vacio icono={<Radar size={36} />} titulo="Todavía no hay ninguna lectura" texto="Pulsa «Actualizar» para hacer la primera. Tarda unos 15 minutos." /></div>
         : (
           <>
             <div className="pestanas rad-pestanas" role="tablist">
@@ -249,7 +300,7 @@ function Ayuda({ lectura, onCerrar }: { lectura: Lectura; onCerrar: () => void }
   const ultima = lectura.ejecuciones[0]
   return (
     <Modal ancho titulo="Cómo funciona el radar" onCerrar={onCerrar}>
-      <p className="rad-parrafo">Un programa en el ordenador de Jesús lee {lectura.semillas} perfiles y páginas públicas de LinkedIn, sin iniciar sesión, y llega desde ellos a otros creadores. Lo que encuentra en {lectura.ventanaDias} días se sube aquí. Esta pantalla no lanza lecturas: enseña la última que se subió.</p>
+      <p className="rad-parrafo">Un programa en el ordenador de Jesús lee {lectura.semillas} perfiles y páginas públicas de LinkedIn, sin iniciar sesión, y llega desde ellos a otros creadores. Lo que encuentra en {lectura.ventanaDias} días se sube aquí. «Actualizar» le pide una lectura nueva: tarda unos 15 minutos y ese ordenador tiene que estar encendido. Lo guardado y las notas no se pierden.</p>
       <h3 className="rad-sub">La puntuación, de 0 a 100</h3>
       <ul className="rad-lista">
         <li><b>55 %, volumen:</b> reacciones más dos veces los comentarios.</li>
