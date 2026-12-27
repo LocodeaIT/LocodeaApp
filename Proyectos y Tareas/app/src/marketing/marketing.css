@@ -65,19 +65,59 @@
 .mk-ficha .mk-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .mk-ficha .mk-rejilla { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 
-/* Preparar el envío */
-.mk-pasos-envio ol { margin: 8px 0 6px 18px; padding: 0; line-height: 1.6; font-size: 14px; }
-.mk-pasos-envio .chip { margin-top: 4px; }
-.mk-checklist { list-style: none; margin: 10px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
-.mk-checklist li { display: flex; align-items: center; gap: 6px; }
-.mk-checklist li.ok { color: var(--ink, inherit); }
-.mk-checklist li.ok svg { color: var(--ok, #2f7d4f); }
-.mk-correo-rapido { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-.mk-correo-rapido input { flex: 1 1 200px; min-width: 0; }
-.mk-etq { margin-top: 10px; font-size: 12px; }
-.mk-otro-canal { margin-top: 10px; border-top: 1px dashed var(--line, #e5ded6); padding-top: 10px; }
+/* Correos preparados */
+.mk-bandeja { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mk-bandeja-lista { max-height: calc(100vh - 250px); min-height: 320px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.mk-bandeja-nada { padding: 8px 12px; }
+.mk-linea { display: flex; flex-direction: column; gap: 3px; width: 100%; flex: none; text-align: left; border: 0; background: none; font: inherit; color: var(--ink); padding: 11px 14px; border-radius: 14px; cursor: pointer; }
+.mk-linea:hover { background: var(--sand); }
+.mk-linea.activa { background: var(--accent-soft); }
+.mk-linea:focus-visible { outline: 2px solid var(--bronze); outline-offset: -2px; }
+.mk-linea-alto { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 14px; }
+.mk-linea-alto b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-linea-alto .mk-tenue { white-space: nowrap; flex: none; }
+.mk-linea-correo { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-linea-asunto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-linea-falta { font-size: 12.5px; color: var(--error); }
+.mk-lectura { max-height: calc(100vh - 250px); min-height: 320px; overflow-y: auto; }
+.mk-lectura h3 { margin: 0 0 2px; }
+.mk-lectura-volver { display: none; margin-bottom: 10px; }
+.mk-lectura-pasos { margin: 16px 0 4px; flex-wrap: wrap; }
+.mk-lectura-cuando { margin: 12px 0; }
+.mk-lectura-cuando .chip { margin-right: 6px; }
+.mk-sobre { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 16px; margin: 0; padding: 14px 0; border-top: 1px solid var(--borde-suave); border-bottom: 1px solid var(--borde-suave); font-size: 13.5px; align-items: baseline; }
+.mk-sobre dt { color: var(--faint); }
+.mk-sobre dd { margin: 0; overflow-wrap: anywhere; }
+.mk-sobre svg { vertical-align: -2px; }
+.mk-cambiar { font-size: 12.5px; color: var(--accent-text); margin-left: 6px; }
+.mk-lectura-cuerpo { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.6; padding: 18px 0; max-width: 68ch; }
+.mk-correo-rapido { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mk-correo-rapido input { flex: 1 1 220px; min-width: 0; height: 34px; border: 0; border-radius: 10px; box-shadow: 0 0 0 1px var(--ring), inset 0 0 0 1px var(--sand); background: var(--paper); font: inherit; padding: 0 12px; }
+.mk-acciones a.btn { text-decoration: none; }
+@media (max-width: 900px) {
+  .mk-bandeja { grid-template-columns: minmax(0, 1fr); }
+  .mk-bandeja-lista, .mk-lectura { max-height: none; }
+  .mk-bandeja .mk-lectura, .mk-bandeja.leyendo .mk-bandeja-lista { display: none; }
+  .mk-bandeja.leyendo .mk-lectura { display: block; }
+  .mk-lectura-volver { display: inline-flex; }
+  .mk-lectura .mk-tp-cabecera { flex-direction: column; }
+}
+
+/* Poner en marcha */
+.mk-salida { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--sand); }
+.mk-salida div { display: flex; flex-direction: column; gap: 2px; }
+.mk-salida b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mk-salida span { font-size: 12.5px; color: var(--muted); }
+.mk-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.mk-modos button { display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 0; border-radius: 16px; padding: 14px 16px; background: var(--paper); box-shadow: 0 0 0 1px var(--ring), inset 0 0 0 1px var(--sand); font: inherit; font-size: 13px; line-height: 1.45; color: var(--muted); cursor: pointer; }
+.mk-modos button b { display: block; font-size: 14.5px; color: var(--ink); margin-bottom: 3px; }
+.mk-modos button svg { flex: none; margin-top: 1px; }
+.mk-modos button.activo { box-shadow: inset 0 0 0 2px var(--bronze); background: var(--accent-soft); }
+.mk-modos button.activo svg { color: var(--accent-text); }
+.mk-modos button:focus-visible { outline: 2px solid var(--bronze); outline-offset: 2px; }
 
 /* Marketing › LinkedIn (mensajes a mano) */
+.mk-etq { margin-top: 10px; font-size: 12px; }
 .mk-li { display: flex; flex-direction: column; gap: 6px; }
 .mk-li-nombre { font-size: 15px; }
 .mk-li-texto { min-height: 120px; }

@@ -2,7 +2,7 @@ import { useMemo, useState, lazy, Suspense } from 'react'
 import {
   BarChart3, Bot, CalendarDays, CalendarRange, Check, ChevronRight, ChevronsUpDown, FileText, FolderKanban, Handshake, Home, KanbanSquare, LogOut, Megaphone, Send,
   PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Target, Users,
-  Building2, ShieldCheck, TrendingUp, MessageSquareText,
+  Building2, MailCheck, TrendingUp, MessageSquareText,
 } from 'lucide-react'
 import { useApp, type Pantalla } from './store'
 import { Avatar, Avisos, Confirmador, Desplegable } from './ui/basicos'
@@ -64,7 +64,7 @@ const NAV: { id: Pantalla; nombre: string; icono: typeof Home; seccion?: string 
   { id: 'equipo', nombre: 'Equipo', icono: Users },
   { id: 'marketing', nombre: 'Campañas', icono: Send, seccion: 'Marketing' },
   { id: 'mk-empresas', nombre: 'Empresas a captar', icono: Building2 },
-  { id: 'mk-permiso', nombre: 'Preparar el envío', icono: ShieldCheck },
+  { id: 'mk-permiso', nombre: 'Correos preparados', icono: MailCheck },
   { id: 'mk-resultados', nombre: 'Resultados', icono: TrendingUp },
   { id: 'mk-linkedin', nombre: 'LinkedIn', icono: MessageSquareText },
 ]

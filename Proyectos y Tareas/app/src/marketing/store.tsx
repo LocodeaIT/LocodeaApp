@@ -13,9 +13,10 @@ import { useApp } from '../store'
 import { nuevoId } from '../data/repo'
 import { ahoraIso } from '../domain/fechas'
 import type { MarketingRepositorio } from './repo'
-import type { Campana, CanalPermiso, CorreoCampana, EmpresaCampana, Fase } from './types'
-import { CANAL_EN_FRASE, FASES_CERRADAS, PIE_LEGAL, PIE_PREGUNTA, campanaVacia, empresaVacia, esLinkedin } from './types'
-import { planificar, textoPermiso } from './calendario'
+import type { Campana, CanalPermiso, CorreoCampana, EmpresaCampana, Fase, ModoSalida } from './types'
+import { FASES_CERRADAS, campanaVacia, empresaVacia, esLinkedin } from './types'
+import { planificar } from './calendario'
+import { conPie, conPiePregunta } from './preparados'
 import './marketing.css'
 
 export interface MarketingCtx {
@@ -29,8 +30,8 @@ export interface MarketingCtx {
   /** `canal` «linkedin»: lista de mensajes que se mandan a mano, aparte del correo. */
   crearCampana: (nombre: string, canal?: 'correo' | 'linkedin') => Promise<Campana>
   guardarCampana: (c: Campana) => Promise<void>
-  /** Play: pone la campaña en marcha y programa lo que tenga permiso. Devuelve cuántos correos programó. */
-  arrancar: (campanaId: string) => Promise<number>
+  /** Play: pone la campaña en marcha (en el modo elegido) y da hora a lo que está listo. Devuelve cuántos correos programó. */
+  arrancar: (campanaId: string, modo?: ModoSalida) => Promise<number>
   pausar: (campanaId: string) => Promise<void>
   anadirEmpresas: (campanaId: string, filas: Partial<EmpresaCampana>[]) => Promise<number>
   guardarEmpresa: (e: EmpresaCampana) => Promise<void>
@@ -47,18 +48,12 @@ export interface MarketingCtx {
 
 const Contexto = createContext<MarketingCtx | null>(null)
 
-/** Cuerpo final de la pregunta: el texto, la firma y quién escribe con cómo no recibir más. */
-export function conPiePregunta(cuerpo: string, firma = ''): string {
-  if (cuerpo.includes('contestad «baja»')) return cuerpo
-  return `${cuerpo.trimEnd()}${firma.trim() ? `\n\n${firma.trim()}` : ''}\n\n--\n${PIE_PREGUNTA}`
-}
-
-/** Cuerpo final del correo: el texto más el pie legal con el permiso, una sola vez. */
-export function conPie(cuerpo: string, e: EmpresaCampana, firma = ''): string {
-  if (/Comunicación comercial de locodea\./.test(cuerpo)) return cuerpo
-  const permiso = textoPermiso(e, CANAL_EN_FRASE)
-  if (!permiso) return cuerpo
-  return `${cuerpo.trimEnd()}${firma.trim() ? `\n\n${firma.trim()}` : ''}\n\n--\n${PIE_LEGAL.replace('{permiso}', permiso)}`
+/** Guarda en Dataverse de varios en varios: con cientos de correos, de uno en uno tarda más de un minuto. */
+async function aLaVez<T>(cosas: Iterable<T>, fn: (x: T) => Promise<unknown>, cuantos = 8): Promise<void> {
+  const cola = [...cosas]
+  await Promise.all(Array.from({ length: Math.min(cuantos, cola.length) }, async () => {
+    for (let x = cola.shift(); x !== undefined; x = cola.shift()) await fn(x)
+  }))
 }
 
 export function MarketingProveedor({ repo, children }: { repo: MarketingRepositorio; children: ReactNode }) {
@@ -132,7 +127,7 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
     const conSecuencia = new Set([...horas.keys()].map(id => ref.current.correos.find(c => c.id === id)!).filter(c => c.paso >= 1).map(c => c.empresaId))
     for (const id of conSecuencia) if (empresaDe.get(id)?.fase === 'permiso') fijarEmpresa(id, { fase: 'secuencia' })
     await intentar(async () => {
-      for (const [id, c] of cambios) await repo.actualizarCorreo(id, c)
+      await aLaVez(cambios, ([id, c]) => repo.actualizarCorreo(id, c))
       for (const id of conSecuencia) if (empresaDe.get(id)?.fase === 'permiso') await repo.actualizarEmpresa(id, { fase: 'secuencia' })
     }, 'programar los correos')
     if (sinHueco.length) avisar(`${sinHueco.length} correo(s) sin programar: les falta texto, tienen un hueco por rellenar ({{…}}) o no caben en las franjas.`, 'error')
@@ -158,10 +153,10 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
     await intentar(() => repo.guardarCampana(c), 'guardar la campaña')
   }, [repo, intentar])
 
-  const arrancar = useCallback(async (campanaId: string) => {
+  const arrancar = useCallback(async (campanaId: string, modo?: ModoSalida) => {
     const c = ref.current.campanas.find(x => x.id === campanaId)
     if (!c || esLinkedin(c)) return 0  // LinkedIn no se pone en marcha: lo manda Jesús a mano
-    const enMarcha = { ...c, enMarcha: true, reglas: { ...c.reglas, inicio: c.reglas.inicio ?? ahoraIso().slice(0, 10), pausa: undefined, reanudadaEl: new Date().toISOString() } }
+    const enMarcha: Campana = { ...c, modo: modo ?? c.modo, enMarcha: true, reglas: { ...c.reglas, inicio: c.reglas.inicio ?? ahoraIso().slice(0, 10), pausa: undefined, reanudadaEl: new Date().toISOString() } }
     fijarCampana(enMarcha)
     await intentar(() => repo.guardarCampana(enMarcha), 'poner en marcha la campaña')
     return programar(campanaId)
@@ -177,7 +172,7 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
     fijarCorreos(cambios)
     await intentar(async () => {
       await repo.guardarCampana(parada)
-      for (const [id, k] of cambios) await repo.actualizarCorreo(id, k)
+      await aLaVez(cambios, ([id, k]) => repo.actualizarCorreo(id, k))
     }, 'pausar la campaña')
   }, [repo, intentar])
 
@@ -191,8 +186,21 @@ export function MarketingProveedor({ repo, children }: { repo: MarketingReposito
   }, [repo, intentar])
 
   const guardarEmpresa = useCallback(async (e: EmpresaCampana) => {
+    // cada correo guarda a quién va: si cambia la dirección de la empresa, los que aún no han salido van a la nueva
+    const antes = ref.current.empresas.find(x => x.id === e.id)?.correo.trim().toLowerCase() ?? ''
+    const cambios = new Map<string, Partial<CorreoCampana>>()
+    if (e.correo.trim().toLowerCase() !== antes) {
+      for (const c of ref.current.correos) {
+        const suyo = !c.para || c.para.trim().toLowerCase() === antes
+        if (c.empresaId === e.id && suyo && (c.estado === 'esperando' || c.estado === 'programado')) cambios.set(c.id, { para: e.correo, nombrePara: e.contacto })
+      }
+    }
     fijarEmpresa(e.id, e)
-    await intentar(() => repo.guardarEmpresa(e), 'guardar la empresa')
+    fijarCorreos(cambios)
+    await intentar(async () => {
+      await repo.guardarEmpresa(e)
+      await aLaVez(cambios, ([id, k]) => repo.actualizarCorreo(id, k))
+    }, 'guardar la empresa')
   }, [repo, intentar])
 
   /** Cancela lo que aún no ha salido (respondió, baja, no interesa…). */
