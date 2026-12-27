@@ -128,7 +128,7 @@ function Lectura({ campana, empresa: e, correos, horas, onAbrir, onVolver }: { c
       {c && <>
         <p className="mk-nota mk-lectura-cuando"><ChipCorreo estado={c.estado} /> {CUANDO[c.paso]} {cuando && <b>{cuando}.</b>}</p>
         <dl className="mk-sobre">
-          <dt>De</dt><dd>locodea. &lt;{campana.remitente}&gt;</dd>
+          <dt>De</dt><dd>{campana.remitente}</dd>
           <dt>Para</dt>
           <dd>{editando ? (
             <span className="mk-correo-rapido">
