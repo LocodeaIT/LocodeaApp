@@ -229,6 +229,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "loc_radars": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "loc_radarid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "loc_recursoias": {
     "tableId": "",
     "version": "",

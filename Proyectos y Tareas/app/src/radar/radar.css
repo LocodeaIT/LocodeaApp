@@ -1,0 +1,72 @@
+/* Radar de contenido */
+.rad-lectura, .rad-tenue { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
+.rad-cargando { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+/* en el móvil las pestañas se deslizan; el relleno deja sitio a la raya de la activa */
+.rad-pestanas { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-bottom: 1px; }
+.rad-pestanas .pestana { flex: none; }
+.rad-herramientas .buscar { max-width: 260px; }
+.rad-chip { cursor: pointer; height: 32px; padding: 0 13px; font-size: 13px; }
+.rad-orden { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--muted); }
+.rad-recuento { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.rad-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+.rad-post { display: flex; flex-direction: column; gap: 14px; padding: 20px; min-width: 0; }
+.rad-post-cab { display: flex; align-items: center; gap: 11px; }
+.rad-post-cab .avatar { flex: none; }
+.rad-autor { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rad-autor b { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rad-autor small { color: var(--muted); font-size: 12.5px; }
+.rad-puntos { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.rad-puntos b { font-size: 22px; font-weight: 500; letter-spacing: -.03em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.rad-puntos small { font-size: 11px; color: var(--muted); }
+.rad-gancho { background: none; padding: 0; text-align: left; font: inherit; font-size: 15px; font-weight: 500; line-height: 1.45; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.rad-gancho:hover, .rad-mejor:hover { color: var(--accent-text); }
+.rad-gancho:focus-visible, .rad-mejor:focus-visible { outline: 2px solid var(--bronze); outline-offset: 3px; border-radius: 4px; }
+.rad-metricas { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rad-metricas b { color: var(--ink); font-weight: 500; }
+.rad-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
+.rad-etiquetas .chip { max-width: 100%; height: auto; min-height: 22px; padding-block: 4px; white-space: normal; line-height: 1.2; }
+.rad-pie { display: flex; gap: 8px; margin-top: auto; }
+.rad-mas { display: flex; justify-content: center; margin-top: 24px; }
+.rad-enlace { text-decoration: none; }
+
+.modal-cuerpo > .rad-metricas, .modal-cuerpo > .rad-etiquetas { margin-top: 12px; }
+.rad-calco { margin-top: 20px; padding: 20px; border-radius: var(--r-20); background: var(--sand-2); }
+.rad-calco h3, .rad-sub { font-size: 15px; font-weight: 500; margin: 0 0 6px; }
+.rad-sub { margin-top: 22px; }
+.rad-calco ol, .rad-idea ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: var(--ink-80); }
+.rad-cita { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; font-size: 15.5px; font-weight: 500; line-height: 1.5; }
+.rad-cita span { flex: 1; min-width: 0; }
+.rad-lista { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: var(--ink-80); }
+.rad-texto { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; color: var(--ink-80); }
+.rad-comentario { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--ink-80); overflow-wrap: anywhere; }
+.rad-parrafo { margin: 0 0 10px; font-size: 14px; line-height: 1.6; color: var(--ink-80); max-width: 75ch; }
+
+.rad-ideas { display: grid; gap: 16px; }
+.rad-idea { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; }
+.rad-idea.descartada { opacity: .6; }
+.rad-idea-cuerpo h3 { margin: 14px 0 0; font-size: 19px; font-weight: 500; letter-spacing: -.02em; line-height: 1.3; }
+.rad-idea-cuerpo .rad-tenue { margin-top: 12px; max-width: 80ch; }
+.rad-idea-lado { display: flex; flex-direction: column; gap: 14px; }
+.rad-idea-lado .chip { align-self: flex-start; }
+.rad-refs { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 10px; font-size: 13px; }
+.rad-refs a, .rad-creador a { color: var(--accent-text); text-decoration: none; }
+.rad-refs a:hover, .rad-creador a:hover { text-decoration: underline; }
+.rad-refs svg { vertical-align: -2px; }
+
+.rad-conclusiones { padding: 28px 32px; margin-bottom: 20px; }
+.rad-conclusiones h2 { font-size: 24px; font-weight: 500; letter-spacing: -.03em; margin: 0 0 14px; }
+.rad-conclusiones ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px 32px; font-size: 14.5px; line-height: 1.55; color: rgba(255, 255, 255, .78); }
+.rad-conclusiones b { color: #fff; font-weight: 500; }
+.rad-barra { display: grid; grid-template-columns: minmax(0, 180px) minmax(40px, 1fr) 48px; gap: 12px; align-items: center; padding: 6px 0; font-size: 13.5px; }
+.rad-barra-nombre small { color: var(--muted); font-size: 11.5px; }
+.rad-barra-pista { height: 8px; border-radius: 4px; background: var(--sand-2); overflow: hidden; }
+.rad-barra-pista i { display: block; height: 100%; border-radius: 4px; background: var(--bronze); }
+.rad-barra-valor { text-align: right; font-variant-numeric: tabular-nums; }
+
+.rad-tabla { padding: 8px 10px; overflow-x: auto; }
+.rad-tabla td { font-size: 13.5px; }
+.rad-creador { max-width: 260px; }
+.rad-creador a, .rad-creador b { font-weight: 500; }
+.rad-creador small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rad-mejor { background: none; padding: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 240px; }
+@media (max-width: 900px) { .rad-idea { grid-template-columns: minmax(0, 1fr); gap: 20px; } .rad-orden { margin-left: 0; } }

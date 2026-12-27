@@ -148,6 +148,14 @@ pushear a continuación, antes de dar la tarea por terminada.
   y después `npx pa app add data-source` de `loc_listatodo` y `loc_portfolio`.
   Mientras no estén, la app sigue funcionando: las columnas nuevas no se mandan
   y las pantallas lo dicen.
+- Radar de contenido (`app/src/radar`, una sola entrada del menú con pestañas):
+  publicaciones de LinkedIn que destacan, ideas de post, patrones y creadores;
+  «Llevar a Contenido» crea la pieza en `loc_contenido` (serie «Radar de
+  contenido»). La app no lee LinkedIn: lo hace `C:\Locodea\radar-contenido` y
+  `node scripts/radar-cargar.mjs [--leer]` sube la lectura. Tabla `loc_radar`
+  (`node scripts/radar-esquema.mjs`): una fila «lectura» con todo el JSON, que
+  se sustituye en cada carga, y una fila «marca» por publicación o idea con lo
+  que apunta el equipo, que la carga no toca. Si falta la tabla, la pantalla lo dice.
 - Los scripts de Dataverse llaman al CLI con `npx -y @microsoft/dataverse`; en
   Windows conviene `$env:DATAVERSE_CLI=<ruta a bin/dataverse.js>` para que
   los `&` de las consultas OData no pasen por cmd.

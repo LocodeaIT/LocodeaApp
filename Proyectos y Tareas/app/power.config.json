@@ -227,6 +227,11 @@
           "entitySetName": "loc_portfolios",
           "logicalName": "loc_portfolio",
           "isHidden": false
+        },
+        "radardecontenido": {
+          "entitySetName": "loc_radars",
+          "logicalName": "loc_radar",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""

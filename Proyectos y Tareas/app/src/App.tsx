@@ -2,7 +2,7 @@ import { useMemo, useState, lazy, Suspense } from 'react'
 import {
   BarChart3, Bot, CalendarDays, CalendarRange, Check, ChevronRight, ChevronsUpDown, FileText, FolderKanban, Handshake, Home, KanbanSquare, LogOut, Megaphone, Send,
   PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Target, Users,
-  Building2, MailCheck, TrendingUp, MessageSquareText,
+  Building2, MailCheck, Radar, TrendingUp, MessageSquareText,
 } from 'lucide-react'
 import { useApp, type Pantalla } from './store'
 import { Avatar, Avisos, Confirmador, Desplegable } from './ui/basicos'
@@ -43,6 +43,7 @@ import { esLinkedin } from './marketing/types'
 const PantallaTarifas = lazy(() => import('./tarifas/screens/PantallaTarifas'))
 const PantallaPortfolio = lazy(() => import('./portfolio/PantallaPortfolio'))
 const Contenido = lazy(() => import('./screens/Contenido'))
+const PantallaRadar = lazy(() => import('./radar/PantallaRadar'))
 const SkillsIA = lazy(() => import('./screens/SkillsIA'))
 import Login from './screens/Login'
 import { DetalleTarea } from './screens/DetalleTarea'
@@ -59,6 +60,7 @@ const NAV: { id: Pantalla; nombre: string; icono: typeof Home; seccion?: string 
   { id: 'reuniones', nombre: 'Reuniones', icono: CalendarDays, seccion: 'Seguimiento' },
   { id: 'agenda', nombre: 'Calendario de reuniones', icono: CalendarRange },
   { id: 'contenido', nombre: 'Contenido', icono: Megaphone },
+  { id: 'radar', nombre: 'Radar de contenido', icono: Radar },
   { id: 'analisis', nombre: 'Análisis', icono: BarChart3 },
   { id: 'informes', nombre: 'Informes', icono: FileText },
   { id: 'equipo', nombre: 'Equipo', icono: Users },
@@ -101,7 +103,7 @@ export default function App() {
   if (!yo) return <Login />
 
   const pantallaActiva: Pantalla = pantalla === 'midia' ? 'inicio' : pantalla
-  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' || pantallaActiva === 'portfolio' || esMarketing(pantallaActiva) || pantallaActiva === 'mk-linkedin' ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
+  const Pantalla = esPantallaCrm(pantallaActiva) || esPantallaGestion(pantallaActiva) || esPantallaGestoria(pantallaActiva) || esPantallaBoveda(pantallaActiva) || pantallaActiva === 'propuestas' || pantallaActiva === 'tarifas' || pantallaActiva === 'portfolio' || esMarketing(pantallaActiva) || pantallaActiva === 'mk-linkedin' ? null : { inicio: Inicio, objetivos: Objetivos, tareas: Tareas, reuniones: Reuniones, agenda: CalendarioReuniones, contenido: Contenido, radar: PantallaRadar, skills: SkillsIA, proyectos: Proyectos, analisis: Analisis, informes: Informes, equipo: Equipo }[pantallaActiva]
   const migas = migasDe(pantallaActiva)
 
   return (
