@@ -12,6 +12,7 @@
 import { Loc_campanasService } from '../generated/services/Loc_campanasService'
 import { Loc_campanaempresasService } from '../generated/services/Loc_campanaempresasService'
 import { Loc_campanacorreosService } from '../generated/services/Loc_campanacorreosService'
+import { leerTodas } from '../data/leerTodas'
 import type { MarketingRepositorio } from './repo'
 import type { Campana, CanalPermiso, CorreoCampana, EmpresaCampana, EstadoCorreo, Fase, ModoSalida, ReglasEnvio } from './types'
 import { REGLAS_DEFECTO } from './types'
@@ -45,7 +46,6 @@ function comprobar<T extends Resultado>(r: T, donde: string): T {
   }
   return r
 }
-const lista = (r: Resultado): Fila[] => (Array.isArray(r?.data) ? r.data : [])
 const ref = (conjunto: string, id: string | null | undefined): string | null => (id ? `/${conjunto}(${id})` : null)
 const txt = (v: unknown): string => (v === undefined || v === null ? '' : String(v))
 const nulo = (v: unknown): string | null => (v ? String(v) : null)
@@ -68,7 +68,7 @@ const escribirCampana = (c: Campana) => ({
   loc_remitente: c.remitente.slice(0, 200), loc_config: JSON.stringify(c.reglas), loc_estado: c.activa ? CAMPANA_ACTIVA : CAMPANA_CERRADA,
 })
 
-const leerEmpresa = (f: Fila): EmpresaCampana => ({
+export const leerEmpresa = (f: Fila): EmpresaCampana => ({
   id: f.loc_campanaempresaid, campanaId: f._loc_campana_value ?? null, empresa: txt(f.loc_empresa), web: txt(f.loc_web), sector: txt(f.loc_sector),
   municipio: txt(f.loc_municipio), empleados: numero(f.loc_empleados), contacto: txt(f.loc_contacto), cargo: txt(f.loc_cargo), correo: txt(f.loc_correo),
   telefono: txt(f.loc_telefono), linkedin: txt(f.loc_linkedin), fase: DE_FASE[f.loc_fase] ?? 'cargada', puntuacion: numero(f.loc_puntuacion),
@@ -117,19 +117,31 @@ function columnasCorreo(c: Partial<CorreoCampana>): Record<string, unknown> {
 
 // ─────────────────────────────────────────────── repositorio
 
-const TOPE = 5000
+/** Lo que se pide de cada tabla: justo lo que leen leerEmpresa y leerCorreo (hay prueba). Sin esto son varios MB de más. */
+export const COLUMNAS_EMPRESA = [
+  'loc_campanaempresaid', '_loc_campana_value', 'loc_empresa', 'loc_web', 'loc_sector', 'loc_municipio', 'loc_empleados', 'loc_contacto',
+  'loc_cargo', 'loc_correo', 'loc_telefono', 'loc_linkedin', 'loc_fase', 'loc_puntuacion', 'loc_senales', 'loc_investigacion', 'loc_tipopropuesta',
+  'loc_titulopropuesta', 'loc_propuestaurl', 'loc_propuestapdf', 'loc_maquetaurl', 'loc_mensajepermiso', 'loc_guion', 'loc_permisocanal',
+  'loc_permisofecha', 'loc_permisonota', 'loc_fecharespuesta', 'loc_respuesta', 'loc_notas', 'createdon',
+]
+export const COLUMNAS_CORREO = [
+  'loc_campanacorreoid', '_loc_campanaempresa_value', '_loc_campana_value', 'loc_paso', 'loc_diastras', 'loc_asunto', 'loc_cuerpo', 'loc_para',
+  'loc_nombrepara', 'loc_estadocorreo', 'loc_programadopara', 'loc_enviadoel', 'loc_conversacionid', 'loc_error',
+]
+
 const conocidas = { campanas: new Set<string>(), empresas: new Set<string>(), correos: new Set<string>() }
 
 export const marketingRepoDataverse: MarketingRepositorio = {
   async cargar() {
-    const [rc, re, rk] = await Promise.all([
-      Loc_campanasService.getAll({ top: TOPE }),
-      Loc_campanaempresasService.getAll({ top: TOPE }),
-      Loc_campanacorreosService.getAll({ top: TOPE }),
+    // página a página: con cientos de empresas y cuatro correos cada una se pasa de las 500 filas por petición
+    const [fc, fe, fk] = await Promise.all([
+      leerTodas(o => Loc_campanasService.getAll(o), 'leer las campañas'),
+      leerTodas(o => Loc_campanaempresasService.getAll(o), 'leer las empresas de campaña', COLUMNAS_EMPRESA),
+      leerTodas(o => Loc_campanacorreosService.getAll(o), 'leer los correos de campaña', COLUMNAS_CORREO),
     ])
-    const campanas = lista(comprobar(rc, 'leer las campañas')).map(leerCampana)
-    const empresas = lista(comprobar(re, 'leer las empresas de campaña')).map(leerEmpresa)
-    const correos = lista(comprobar(rk, 'leer los correos de campaña')).map(leerCorreo)
+    const campanas = fc.map(leerCampana)
+    const empresas = fe.map(leerEmpresa)
+    const correos = fk.map(leerCorreo)
     campanas.forEach(c => conocidas.campanas.add(c.id))
     empresas.forEach(e => conocidas.empresas.add(e.id))
     correos.forEach(c => conocidas.correos.add(c.id))
